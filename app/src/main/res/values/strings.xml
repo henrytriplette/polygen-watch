@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">polygen·watch</string>
+
+    <string name="face_dot_matrix">Dot Matrix</string>
+    <string name="face_dot_matrix_desc">Dot-matrix time, red colon, nothing else.</string>
+    <string name="face_dot_matrix_date">Dot Matrix · Date</string>
+    <string name="face_dot_matrix_date_desc">Dot-matrix time with a date kicker and accent rule.</string>
+    <string name="face_micrographics">Micrographics</string>
+    <string name="face_micrographics_desc">Time, date, next event, day progress and battery on a hairline grid.</string>
+
+    <string name="kicker_wordmark">POLYGEN·WATCH</string>
+    <string name="label_next">NEXT</string>
+    <string name="label_day">DAY</string>
+    <string name="label_battery">BAT</string>
+    <string name="label_charging">CHG</string>
+    <string name="event_none_title">No events</string>
+    <string name="event_none">NEXT 7 DAYS</string>
+    <string name="event_no_access">CALENDAR OFF</string>
+    <string name="event_no_access_hint">Tap to grant</string>
+    <string name="sample_event">Studio review</string>
+    <string name="sample_battery">82%</string>
+    <string name="date_pattern" translatable="false">EEE \'·\' dd MMM</string>
+    <string name="label_alarm">ALM</string>
+
+    <string name="channel_ringing">Ringing alarms and timers</string>
+    <string name="channel_timer">Running timer</string>
+    <string name="channel_missed">Missed alarms</string>
+    <string name="alarm_ringing">Alarm</string>
+    <string name="alarm_missed">Missed alarm</string>
+    <string name="timer_done">Time\'s up</string>
+    <string name="timer_running">Timer running</string>
+    <string name="timer_paused">Timer paused</string>
+    <string name="action_snooze">Snooze</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_add_minute">+1 min</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="sample_when">14:30 → 15:00</string>
+</resources>

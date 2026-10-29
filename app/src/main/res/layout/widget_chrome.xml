@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Surface shared by every face: fill, dot grid, hairline and four corner brackets.
+     Everything is white in XML and tinted by FaceRenderer so per-widget themes work. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Hairline: the full shape in line colour, with the fill inset 1dp on top of it. -->
+    <ImageView
+        android:id="@+id/chrome_stroke"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_shape_fill"
+        android:tint="@color/pw_line" />
+
+    <ImageView
+        android:id="@+id/chrome_fill"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="1dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_shape_inner"
+        android:tint="@color/pw_bg" />
+
+    <ImageView
+        android:id="@+id/chrome_dots"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="1dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/dot_tile"
+        android:tint="@color/pw_dot" />
+
+    <ImageView
+        android:id="@+id/bracket_tl"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="10dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/bracket"
+        android:tint="@color/pw_line_strong" />
+
+    <ImageView
+        android:id="@+id/bracket_tr"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="10dp"
+        android:importantForAccessibility="no"
+        android:rotation="90"
+        android:src="@drawable/bracket"
+        android:tint="@color/pw_line_strong" />
+
+    <ImageView
+        android:id="@+id/bracket_br"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="10dp"
+        android:importantForAccessibility="no"
+        android:rotation="180"
+        android:src="@drawable/bracket"
+        android:tint="@color/pw_line_strong" />
+
+    <ImageView
+        android:id="@+id/bracket_bl"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="10dp"
+        android:importantForAccessibility="no"
+        android:rotation="270"
+        android:src="@drawable/bracket"
+        android:tint="@color/pw_line_strong" />
+</merge>

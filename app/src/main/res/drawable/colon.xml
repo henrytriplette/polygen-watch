@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two Doto-sized dots. Viewport is in 1/100 em of the Doto face: the view is
+     0.38em × 1.2em (one line box) with the baseline at y=95, so the dots land on
+     rows 2 and 4 of the 5×7 digit grid with equal gaps either side. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp" android:height="120dp"
+    android:viewportWidth="38" android:viewportHeight="120">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M9.5,50a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0z M9.5,70a4.5,4.5 0,1 0,9 0a4.5,4.5 0,1 0,-9 0z" />
+</vector>

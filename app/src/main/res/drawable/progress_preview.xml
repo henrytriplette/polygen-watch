@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static 24-dot strip used in the widget-picker preview; RefreshWorker swaps in live bitmaps. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="236dp" android:height="6dp"
+    android:viewportWidth="236" android:viewportHeight="6">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M0,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M10,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M20,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M30,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M40,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M50,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M60,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M70,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M80,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M90,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M100,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M110,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M120,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M130,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M140,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M150,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M160,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M170,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M180,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M190,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M200,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M210,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M220,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z M230,3a3,3 0,1 0,6 0a3,3 0,1 0,-6 0z" />
+</vector>

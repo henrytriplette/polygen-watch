@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NEXT label, event title and when-line. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/event_block"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/event_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/space_mono_bold"
+        android:letterSpacing="0.18"
+        android:text="@string/label_next"
+        android:textColor="@color/pw_text_mute"
+        android:textSize="9sp" />
+
+    <TextView
+        android:id="@+id/event_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/space_grotesk_medium"
+        android:maxLines="2"
+        android:text="@string/sample_event"
+        android:textColor="@color/pw_text"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/event_when"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/space_mono_regular"
+        android:maxLines="1"
+        android:text="@string/sample_when"
+        android:textColor="@color/pw_text_dim"
+        android:textSize="11sp" />
+</LinearLayout>

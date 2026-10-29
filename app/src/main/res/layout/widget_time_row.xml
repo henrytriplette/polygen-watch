@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HH : mm in Doto. Hours and minutes are separate clocks so the colon can carry the accent.
+     Sizes here are the 64dp-em defaults; FaceRenderer rescales all three per widget size. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/time_row"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <!-- Drawn mode: Doto digits rendered to alpha masks, for launchers that replace app fonts. -->
+    <ImageView
+        android:id="@+id/digits_hours"
+        android:layout_width="76.8dp"
+        android:layout_height="76.8dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:tint="@color/pw_text"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/clock_hours"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/doto_black"
+        android:format12Hour="hh"
+        android:format24Hour="HH"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/pw_text"
+        android:textSize="64dp" />
+
+    <ImageView
+        android:id="@+id/colon"
+        android:layout_width="24.3dp"
+        android:layout_height="76.8dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/colon"
+        android:tint="@color/pw_accent" />
+
+    <TextClock
+        android:id="@+id/clock_minutes"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/doto_black"
+        android:format12Hour="mm"
+        android:format24Hour="mm"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/pw_text"
+        android:textSize="64dp" />
+
+    <ImageView
+        android:id="@+id/digits_minutes"
+        android:layout_width="76.8dp"
+        android:layout_height="76.8dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:tint="@color/pw_text"
+        android:visibility="gone" />
+</LinearLayout>

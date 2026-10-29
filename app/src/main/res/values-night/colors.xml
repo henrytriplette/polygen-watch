@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- triplet·design dark sheet (tokens.css :root, the default). -->
+<resources>
+    <color name="pw_bg">#FF000000</color>
+    <color name="pw_panel">#FF0C0C0C</color>
+    <color name="pw_panel_2">#FF141414</color>
+    <color name="pw_line">#FF232323</color>
+    <color name="pw_line_strong">#FF383838</color>
+    <color name="pw_text">#FFF4F4F4</color>
+    <color name="pw_text_dim">#FF9A9A9A</color>
+    <color name="pw_text_mute">#FF7D7D7D</color>
+    <color name="pw_text_ghost">#FF4C4C4C</color>
+    <color name="pw_accent">#FFFF2B32</color>
+    <color name="pw_dot">#14F4F4F4</color>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- triplet·design light sheet (tokens.css :root[data-theme='light']). Night values live in values-night. -->
+<resources>
+    <color name="pw_bg">#FFFFFFFF</color>
+    <color name="pw_panel">#FFFFFFFF</color>
+    <color name="pw_panel_2">#FFF2F2F2</color>
+    <color name="pw_line">#FFE2E2E2</color>
+    <color name="pw_line_strong">#FFCFCFCF</color>
+    <color name="pw_text">#FF0A0A0A</color>
+    <color name="pw_text_dim">#FF616161</color>
+    <color name="pw_text_mute">#FF767676</color>
+    <color name="pw_text_ghost">#FFC4C4C4</color>
+    <color name="pw_accent">#FFD71921</color>
+    <color name="pw_dot">#140A0A0A</color>
+</resources>
