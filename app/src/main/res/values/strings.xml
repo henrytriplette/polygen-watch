@@ -59,5 +59,31 @@
     <string name="action_stop">Stop</string>
     <string name="action_add_minute">+1 min</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_dismiss_now">Dismiss now</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_lap">Lap</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_reset">Reset</string>
+
+    <string name="channel_upcoming">Upcoming alarms</string>
+    <string name="channel_stopwatch">Stopwatch</string>
+    <string name="upcoming_alarm">Upcoming alarm</string>
+    <string name="stopwatch_running">Stopwatch running</string>
+    <string name="stopwatch_paused">Stopwatch paused</string>
+    <plurals name="stopwatch_laps">
+        <item quantity="one">%d lap</item>
+        <item quantity="other">%d laps</item>
+    </plurals>
+
+    <string name="api_alarm_set">Alarm set for %1$s · in %2$s</string>
+    <string name="api_timer_set">Timer started · %1$s</string>
+
+    <string name="tile_timer">Timer</string>
+    <string name="tile_stopwatch">Stopwatch</string>
+    <string name="tile_left">%1$s left</string>
+    <string name="tile_paused">Paused · %1$s</string>
+    <string name="tile_start">Start %1$s</string>
+    <string name="tile_running">Running · %1$s</string>
+    <string name="tile_ready">Ready</string>
     <string name="sample_when">14:30 → 15:00</string>
 </resources>

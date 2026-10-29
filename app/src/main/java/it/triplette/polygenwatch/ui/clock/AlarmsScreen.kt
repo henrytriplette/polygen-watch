@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,8 @@ data class AlarmPermissions(val notifications: Boolean, val fullScreen: Boolean)
 fun AlarmsScreen(
     alarms: List<Alarm>,
     snoozes: Map<Int, Long>,
+    startNew: Boolean,
+    onStartNewHandled: () -> Unit,
     is24: Boolean,
     permissions: AlarmPermissions,
     newId: () -> Int,
@@ -68,6 +71,13 @@ fun AlarmsScreen(
     var isNew by remember { mutableStateOf(false) }
     val now by rememberNow(30_000)
 
+    LaunchedEffect(startNew) {
+        if (!startNew) return@LaunchedEffect
+        isNew = true
+        editing = Alarm(id = newId(), hour = 7, minute = 0)
+        onStartNewHandled()
+    }
+
     editing?.let { alarm ->
         AlarmEditor(
             alarm = alarm,
@@ -77,7 +87,7 @@ fun AlarmsScreen(
             soundName = soundName,
             onChange = { editing = it },
             onPickSound = { onPickSound(alarm.sound) { uri -> editing = editing?.copy(sound = uri) } },
-            onSave = { onSave(it.copy(enabled = true)); editing = null },
+            onSave = { onSave(it.copy(enabled = true, skipped = null)); editing = null },
             onDelete = { onDelete(alarm.id); editing = null },
             onCancel = { editing = null },
         )
@@ -110,6 +120,7 @@ fun AlarmsScreen(
                 is24 = is24,
                 now = now,
                 onToggle = { onSave(alarm.copy(enabled = it)) },
+                onSkip = { skip -> onSave(alarm.copy(skipped = skip)) },
                 onClick = { isNew = false; editing = alarm },
             )
             Spacer(Modifier.height(10.dp))
@@ -155,6 +166,7 @@ private fun AlarmRow(
     is24: Boolean,
     now: Long,
     onToggle: (Boolean) -> Unit,
+    onSkip: (Long?) -> Unit,
     onClick: () -> Unit,
 ) {
     val c = Pw.colors
@@ -193,9 +205,40 @@ private fun AlarmRow(
                     Spacer(Modifier.height(4.dp))
                     BasicText(alarm.label, style = sansStyle(ink, 14.sp), maxLines = 1)
                 }
+                if (alarm.repeating && alarm.enabled && snoozedUntil == null) {
+                    SkipLine(alarm, is24, now, onSkip)
+                }
             }
             Toggle(on, onToggle)
         }
+    }
+}
+
+/** "Skip Fri 07:00" for the next occurrence, or "Skipping … · Undo" once one is skipped. */
+@Composable
+private fun SkipLine(alarm: Alarm, is24: Boolean, now: Long, onSkip: (Long?) -> Unit) {
+    val c = Pw.colors
+    val zone = ZoneId.systemDefault()
+    val skipping = alarm.skipped?.takeIf { it > now }
+    val target = skipping ?: AlarmMath.nextOccurrence(alarm, now, zone)
+    val at = Instant.ofEpochMilli(target).atZone(zone)
+    val (time, suffix) = TimeText.hm(at, is24)
+    val day = TimeText.dayShort(at.dayOfWeek)
+    val occurrence = "$day $time${suffix?.let { " $it" }.orEmpty()}"
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (skipping != null) {
+            Kicker("Skipping $occurrence", color = c.accent, size = 9.sp)
+            Spacer(Modifier.width(10.dp))
+        }
+        BasicText(
+            if (skipping != null) "UNDO" else "SKIP $occurrence",
+            Modifier
+                .border(1.dp, c.line, PwShapes.Small)
+                .clickable { onSkip(if (skipping != null) null else target) }
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            style = monoStyle(c.textDim, 9.sp, bold = true),
+        )
     }
 }
 

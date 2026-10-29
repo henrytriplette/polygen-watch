@@ -29,6 +29,10 @@ object TimeText {
         return (0L until 7L).map { first.plus(it) }
     }
 
+    /** "FRI" in the user's language. */
+    fun dayShort(day: DayOfWeek, locale: Locale = Locale.getDefault()): String =
+        day.getDisplayName(TextStyle.SHORT, locale).uppercase(locale)
+
     fun dayLetter(day: DayOfWeek, locale: Locale = Locale.getDefault()): String =
         day.getDisplayName(TextStyle.NARROW, locale)
 

@@ -48,6 +48,25 @@ class ClockMathTest {
     }
 
     @Test
+    fun `skipping passes over exactly one occurrence`() {
+        val daily = Alarm(1, hour = 7, minute = 0, days = DayOfWeek.entries.toSet())
+        val now = at(29, 22)
+        val next = AlarmMath.nextOccurrence(daily, now, rome)
+        assertEquals(at(30, 7), next)
+        val skipped = daily.copy(skipped = next)
+        assertEquals(at(31, 7), AlarmMath.nextTrigger(skipped, now, rome))
+        // Once the skipped occurrence has gone by, the skip no longer matters.
+        assertEquals(at(1, 7, month = 11), AlarmMath.nextTrigger(skipped, at(31, 8), rome))
+    }
+
+    @Test
+    fun `assistant days use calendar numbering`() {
+        assertEquals(setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.SATURDAY), ClockApi.days(listOf(1, 2, 7)))
+        assertEquals(emptySet<DayOfWeek>(), ClockApi.days(null))
+        assertEquals(setOf(DayOfWeek.WEDNESDAY), ClockApi.days(listOf(4, 0, 9)))
+    }
+
+    @Test
     fun `countdown reads in days, hours and minutes`() {
         assertEquals("1D 2H", AlarmMath.countdown(at(30, 12), at(29, 10)))
         assertEquals("7H 05M", AlarmMath.countdown(at(29, 17, 5), at(29, 10)))

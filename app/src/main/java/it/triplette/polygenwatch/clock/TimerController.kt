@@ -78,6 +78,7 @@ object TimerController {
         }
         schedule(context, state)
         notify(context, state)
+        TimerTileService.refresh(context)
     }
 
     private fun load(context: Context): TimerState = prefs(context).run {

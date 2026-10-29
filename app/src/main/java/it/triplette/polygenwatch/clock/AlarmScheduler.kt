@@ -24,6 +24,7 @@ object AlarmScheduler {
         }
         val at = AlarmMath.nextTrigger(alarm, now, ZoneId.systemDefault())
         setClock(context, at, fire(context, alarm.id, snooze = false), alarm.id)
+        UpcomingAlarms.schedule(context, alarm, at, now)
     }
 
     fun snooze(context: Context, alarmId: Int, now: Long = System.currentTimeMillis()) {
@@ -36,6 +37,7 @@ object AlarmScheduler {
         val manager = context.getSystemService(AlarmManager::class.java)
         manager.cancel(fire(context, alarmId, snooze = false))
         cancelSnooze(context, alarmId)
+        UpcomingAlarms.cancel(context, alarmId)
     }
 
     fun cancelSnooze(context: Context, alarmId: Int) {

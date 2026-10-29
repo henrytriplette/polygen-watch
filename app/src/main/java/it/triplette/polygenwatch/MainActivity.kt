@@ -3,6 +3,7 @@ package it.triplette.polygenwatch
 import android.Manifest
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -11,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.service.quicksettings.TileService
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -27,6 +29,7 @@ import it.triplette.polygenwatch.clock.AlarmRepository
 import it.triplette.polygenwatch.clock.AppVisibility
 import it.triplette.polygenwatch.clock.Notifications
 import it.triplette.polygenwatch.clock.Stopwatch
+import it.triplette.polygenwatch.clock.StopwatchTileService
 import it.triplette.polygenwatch.clock.StopwatchState
 import it.triplette.polygenwatch.clock.TimerController
 import it.triplette.polygenwatch.clock.TimerState
@@ -62,6 +65,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var store: SettingsStore
     private var state by mutableStateOf<GalleryState?>(null)
     private var tab by mutableStateOf(Tab.ALARM)
+    /** A "set an alarm" request without a time: open the editor on a new alarm. */
+    private var newAlarmRequested by mutableStateOf(false)
     private var permissions by mutableStateOf(AlarmPermissions(notifications = true, fullScreen = true))
 
     /** Set after a denial the system won't prompt for again; the next tap opens app settings. */
@@ -100,6 +105,7 @@ class MainActivity : ComponentActivity() {
         store = SettingsStore(this)
         Notifications.ensureChannels(this)
         tab = tabFrom(intent) ?: savedTab()
+        newAlarmRequested = intent.getBooleanExtra(EXTRA_NEW_ALARM, false)
         refresh()
         WidgetPreviews.publishOnce(this)
 
@@ -130,6 +136,8 @@ class MainActivity : ComponentActivity() {
                         Tab.ALARM -> AlarmsScreen(
                             alarms = alarms.orEmpty(),
                             snoozes = snoozes.orEmpty(),
+                            startNew = newAlarmRequested,
+                            onStartNewHandled = { newAlarmRequested = false },
                             is24 = is24,
                             permissions = permissions,
                             newId = { AlarmRepository.newId(this) },
@@ -192,6 +200,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         tabFrom(intent)?.let(::selectTab)
+        if (intent.getBooleanExtra(EXTRA_NEW_ALARM, false)) newAlarmRequested = true
         if (intent.getBooleanExtra(Intents.EXTRA_REQUEST_CALENDAR, false)) requestCalendar()
     }
 
@@ -223,9 +232,15 @@ class MainActivity : ComponentActivity() {
         getPreferences(MODE_PRIVATE).getString(KEY_TAB, null)?.let { name -> Tab.entries.firstOrNull { it.name == name } }
             ?: Tab.ALARM
 
-    private fun tabFrom(intent: Intent?): Tab? =
-        intent?.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } }
-            ?: if (intent?.getBooleanExtra(Intents.EXTRA_REQUEST_CALENDAR, false) == true) Tab.FACES else null
+    private fun tabFrom(intent: Intent?): Tab? {
+        intent ?: return null
+        if (intent.action == TileService.ACTION_QS_TILE_PREFERENCES) {
+            val tile = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_COMPONENT_NAME, ComponentName::class.java)
+            return if (tile?.className == StopwatchTileService::class.java.name) Tab.STOPWATCH else Tab.TIMER
+        }
+        return intent.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } }
+            ?: if (intent.getBooleanExtra(Intents.EXTRA_REQUEST_CALENDAR, false)) Tab.FACES else null
+    }
 
     // --- faces --------------------------------------------------------------------------------
 
@@ -342,6 +357,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_TAB = "tab"
+        const val EXTRA_NEW_ALARM = "new_alarm"
         private const val KEY_TAB = "last_tab"
         private const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
     }

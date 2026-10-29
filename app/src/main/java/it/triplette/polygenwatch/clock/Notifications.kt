@@ -9,10 +9,13 @@ object Notifications {
     const val CHANNEL_RINGING = "ringing"
     const val CHANNEL_TIMER = "timer"
     const val CHANNEL_MISSED = "missed"
+    const val CHANNEL_UPCOMING = "upcoming"
+    const val CHANNEL_STOPWATCH = "stopwatch"
 
     const val ID_RINGING = 1
     const val ID_TIMER = 2
     const val ID_MISSED = 3
+    const val ID_STOPWATCH = 4
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -26,6 +29,8 @@ object Notifications {
                 },
                 NotificationChannel(CHANNEL_TIMER, context.getString(R.string.channel_timer), NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CHANNEL_MISSED, context.getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_UPCOMING, context.getString(R.string.channel_upcoming), NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL_STOPWATCH, context.getString(R.string.channel_stopwatch), NotificationManager.IMPORTANCE_LOW),
             ),
         )
     }

@@ -52,6 +52,8 @@ object Stopwatch {
     private fun update(context: Context, change: (StopwatchState) -> StopwatchState) {
         val next = change(state(context).value ?: StopwatchState())
         mutable.value = next
+        StopwatchNotifier.update(context, next)
+        StopwatchTileService.refresh(context)
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
             putBoolean("running", next.running)
             putLong("started", next.startedAt)

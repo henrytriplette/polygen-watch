@@ -19,13 +19,21 @@ data class Alarm(
     val vibrate: Boolean = true,
     /** Ringtone URI; null = the system default alarm sound. */
     val sound: String? = null,
+    /** One occurrence (epoch millis) of a repeating alarm to pass over; stale once it's gone by. */
+    val skipped: Long? = null,
 ) {
     val repeating: Boolean get() = days.isNotEmpty()
 }
 
 object AlarmMath {
-    /** Next time [alarm] rings strictly after [now], in epoch millis. */
+    /** Next time [alarm] rings strictly after [now], in epoch millis, passing over a skipped one. */
     fun nextTrigger(alarm: Alarm, now: Long, zone: ZoneId): Long {
+        val next = nextOccurrence(alarm, now, zone)
+        return if (next == alarm.skipped) nextOccurrence(alarm, next, zone) else next
+    }
+
+    /** The occurrence a skip would apply to: the next one, ignoring any current skip. */
+    fun nextOccurrence(alarm: Alarm, now: Long, zone: ZoneId): Long {
         val current = Instant.ofEpochMilli(now).atZone(zone)
         var candidate: ZonedDateTime = current.toLocalDate().atTime(alarm.hour, alarm.minute).atZone(zone)
         if (!candidate.isAfter(current)) candidate = candidate.plusDays(1)
@@ -62,7 +70,8 @@ object AlarmJson {
                     .put("label", a.label)
                     .put("enabled", a.enabled)
                     .put("vibrate", a.vibrate)
-                    .put("sound", a.sound ?: JSONObject.NULL),
+                    .put("sound", a.sound ?: JSONObject.NULL)
+                    .put("skipped", a.skipped ?: JSONObject.NULL),
             )
         }
     }.toString()
@@ -82,6 +91,7 @@ object AlarmJson {
                 enabled = o.optBoolean("enabled", true),
                 vibrate = o.optBoolean("vibrate", true),
                 sound = if (o.isNull("sound")) null else o.optString("sound"),
+                skipped = if (o.isNull("skipped")) null else o.optLong("skipped"),
             )
         }
     }
