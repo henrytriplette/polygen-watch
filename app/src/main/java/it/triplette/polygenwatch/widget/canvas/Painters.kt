@@ -101,6 +101,29 @@ private fun dotoColon(c: FaceCanvas, role: Role, x: Float, baseline: Float, em: 
 
 object Painters {
 
+    /** Dot Matrix for stand-by: date kicker, Doto read-out with red colon, accent rule, weather. */
+    val dotMatrix = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val label = labelSize(c) * 1.3f
+        val rowW = 4 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH
+        // Block: kicker (label + 0.2em gap) over the digits, rule 0.2em below, weather under it.
+        val em = min((w - 28) / rowW, (h - 20 - label * 3.6f) / 1.1f)
+        val left = (w - rowW * em) / 2
+        val blockTop = (h - (em * 1.1f + label * 3.6f)) / 2
+        val baseline = blockTop + label + em * 0.9f
+        c.text(Role.DIM, "${f.day} · ${f.date}", c.fonts.monoBold, label, left, baseline - em * 0.9f, tracking = 0.18f)
+        f.suffix?.let { c.text(Role.DIM, it, c.fonts.monoBold, label, w - left, baseline - em * 0.9f, Align.END, tracking = 0.18f) }
+        c.text(Role.TEXT, f.hours, c.fonts.doto, em, left, baseline)
+        dotoColon(c, Role.ACCENT, left + 2 * Doto.DIGIT_ADVANCE * em + 0.14f * em, baseline, em, square = false)
+        c.text(Role.TEXT, f.minutes, c.fonts.doto, em, left + (2 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH) * em, baseline)
+        val ruleY = baseline + em * 0.2f
+        c.line(Role.GHOST, left, ruleY, w - left, ruleY, 1.2f, round = false)
+        c.line(Role.ACCENT, left, ruleY, left + em * 0.5f, ruleY, 2.4f, round = false)
+        weatherInline(c, f, left, ruleY + label * 2.4f, label)
+        null
+    }
+
     /** 02 · Analog Minimal: tick dial, date at three o'clock, red seconds. */
     val analogMinimal = FacePainter { c, f ->
         val r = min(c.width, c.height) / 2 - 12

@@ -10,6 +10,7 @@ import it.triplette.polygenwatch.data.BatteryState
 import it.triplette.polygenwatch.data.WeatherSnapshot
 import it.triplette.polygenwatch.design.Palette
 import it.triplette.polygenwatch.design.Palettes
+import it.triplette.polygenwatch.standby.NightPalette
 import it.triplette.polygenwatch.widget.ClockFace
 import it.triplette.polygenwatch.widget.LiveData
 import org.junit.Assert.assertTrue
@@ -52,6 +53,25 @@ class FacePreviewRenderTest {
             File(out, "faces-$name.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         assertTrue(File(out, "faces-dark.png").length() > 0)
+    }
+
+    /** Stand-by's full-screen Dot Matrix, by day and in the night palette. */
+    @Test
+    fun renderStandby() {
+        val out = File("build/face-previews").apply { mkdirs() }
+        listOf("day" to Palettes.Dark, "night" to NightPalette).forEach { (name, palette) ->
+            val fc = FaceCanvas(context, 400f, 200f, SCALE)
+            Painters.dotMatrix.paint(fc, FaceInput(now, is24 = true, data = data))
+            val bitmap = Bitmap.createBitmap((400 * SCALE).toInt(), (200 * SCALE).toInt(), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(palette.bg)
+            Role.entries.forEach { role ->
+                val layer = fc.bitmaps[role] ?: return@forEach
+                canvas.drawBitmap(layer, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = role.color(palette) })
+            }
+            File(out, "standby-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        assertTrue(File(out, "standby-night.png").length() > 0)
     }
 
     private fun sheet(palette: Palette): Bitmap {

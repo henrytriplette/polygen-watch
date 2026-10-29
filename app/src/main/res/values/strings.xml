@@ -85,5 +85,12 @@
     <string name="tile_start">Start %1$s</string>
     <string name="tile_running">Running · %1$s</string>
     <string name="tile_ready">Ready</string>
+
+    <string name="standby">Stand-by</string>
+    <string name="standby_long">Stand-by clock</string>
+    <string name="channel_bedtime">Bedtime reminder</string>
+    <string name="bedtime_title">Time to wind down</string>
+    <string name="bedtime_text">%1$s of sleep until %2$s</string>
+    <string name="action_standby">Stand-by</string>
     <string name="sample_when">14:30 → 15:00</string>
 </resources>

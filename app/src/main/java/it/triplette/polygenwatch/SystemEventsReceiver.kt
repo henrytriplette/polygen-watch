@@ -6,6 +6,7 @@ import android.content.Intent
 import it.triplette.polygenwatch.clock.AlarmScheduler
 import it.triplette.polygenwatch.clock.Stopwatch
 import it.triplette.polygenwatch.clock.TimerController
+import it.triplette.polygenwatch.standby.Bedtime
 import it.triplette.polygenwatch.widget.MinuteTicker
 import it.triplette.polygenwatch.widget.WidgetUpdater
 import it.triplette.polygenwatch.work.WidgetScheduler
@@ -31,6 +32,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
                     Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED ->
                         AlarmScheduler.rescheduleAll(context)
                 }
+                Bedtime.reschedule(context)
                 WidgetUpdater.updateAll(context)
                 if (WidgetScheduler.hasLiveWidgets(context)) WidgetScheduler.start(context)
                 MinuteTicker.sync(context)

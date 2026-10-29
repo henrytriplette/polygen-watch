@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,7 +42,11 @@ enum class Tab(val label: String) {
 fun ClockApp(tab: Tab, onTab: (Tab) -> Unit, content: @Composable (Tab) -> Unit) {
     val c = Pw.colors
     Column(Modifier.fillMaxSize().background(c.bg).dotGrid(c.dot)) {
-        Box(Modifier.weight(1f).fillMaxWidth()) { content(tab) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            content(tab)
+            // Ground behind the status bar, so scrolled content doesn't run under the clock and icons.
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(c.bg))
+        }
         Hairline()
         Row(
             Modifier

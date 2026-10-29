@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the launcher icon: straight into stand-by. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="standby"
+        android:shortcutLongLabel="@string/standby_long"
+        android:shortcutShortLabel="@string/standby">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="it.triplette.polygenwatch.standby.StandbyActivity"
+            android:targetPackage="it.triplette.polygenwatch" />
+    </shortcut>
+</shortcuts>

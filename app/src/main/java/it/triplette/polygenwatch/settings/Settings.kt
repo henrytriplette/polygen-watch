@@ -18,10 +18,18 @@ enum class WidgetHours { DEFAULT, H12, H24 }
  */
 enum class DigitMode { DRAWN, FONT }
 
+/** Stand-by night look: dim, red-only. AUTO switches it on late at night or in a dark room. */
+enum class NightMode { OFF, AUTO, ALWAYS }
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
     val hours: HourFormat = HourFormat.SYSTEM,
     val digits: DigitMode = DigitMode.DRAWN,
+    /** ClockFace name shown in stand-by. */
+    val standbyFace: String = "DOT_MATRIX",
+    val night: NightMode = NightMode.AUTO,
+    /** Sleep goal for the wind-down reminder, in minutes; 0 = reminder off. */
+    val sleepGoalMinutes: Int = 0,
 )
 
 data class WidgetConfig(
@@ -53,6 +61,9 @@ class SettingsStore(context: Context) {
         theme = prefs.enum("app_theme", ThemeMode.DARK),
         hours = prefs.enum("app_hours", HourFormat.SYSTEM),
         digits = prefs.enum("app_digits", DigitMode.DRAWN),
+        standbyFace = prefs.getString("standby_face", null) ?: "DOT_MATRIX",
+        night = prefs.enum("standby_night", NightMode.AUTO),
+        sleepGoalMinutes = prefs.getInt("sleep_goal", 0),
     )
 
     fun saveApp(settings: AppSettings) {
@@ -60,6 +71,9 @@ class SettingsStore(context: Context) {
             putString("app_theme", settings.theme.name)
             putString("app_hours", settings.hours.name)
             putString("app_digits", settings.digits.name)
+            putString("standby_face", settings.standbyFace)
+            putString("standby_night", settings.night.name)
+            putInt("sleep_goal", settings.sleepGoalMinutes)
         }
     }
 

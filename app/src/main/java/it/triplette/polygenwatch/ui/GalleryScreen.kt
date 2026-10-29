@@ -1,6 +1,9 @@
 package it.triplette.polygenwatch.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,12 +26,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.triplette.polygenwatch.R
 import androidx.compose.ui.platform.LocalContext
 import it.triplette.polygenwatch.settings.AppSettings
+import it.triplette.polygenwatch.settings.NightMode
+import it.triplette.polygenwatch.standby.StandbyFaces
 import it.triplette.polygenwatch.settings.DigitMode
 import it.triplette.polygenwatch.settings.HourFormat
 import it.triplette.polygenwatch.settings.ThemeMode
@@ -47,6 +56,7 @@ import it.triplette.polygenwatch.ui.components.dotGrid
 import it.triplette.polygenwatch.ui.components.monoStyle
 import it.triplette.polygenwatch.ui.components.sansStyle
 import it.triplette.polygenwatch.ui.theme.Pw
+import it.triplette.polygenwatch.ui.theme.PwShapes
 import it.triplette.polygenwatch.widget.ClockFace
 import it.triplette.polygenwatch.widget.LiveData
 import java.util.Locale
@@ -68,6 +78,8 @@ fun GalleryScreen(
     onGrantCalendar: () -> Unit,
     onGrantWeather: () -> Unit,
     onPin: (ClockFace) -> Unit,
+    onStartStandby: () -> Unit,
+    onOpenScreensaver: () -> Unit,
 ) {
     val c = Pw.colors
     Column(
@@ -155,6 +167,9 @@ fun GalleryScreen(
             }
 
             Spacer(Modifier.height(28.dp))
+            Standby(state.settings, onSettings, onStartStandby, onOpenScreensaver)
+
+            Spacer(Modifier.height(28.dp))
             Licenses()
             Spacer(Modifier.height(24.dp))
         }
@@ -194,12 +209,65 @@ private fun FaceCard(
     }
 }
 
+/** Stand-by: which face, the night look, the wind-down reminder, and the ways in. */
+@Composable
+private fun Standby(
+    settings: AppSettings,
+    onSettings: (AppSettings) -> Unit,
+    onStart: () -> Unit,
+    onScreensaver: () -> Unit,
+) {
+    val c = Pw.colors
+    SectionHeader("03", "Stand-by", note = "bedside clock")
+    Spacer(Modifier.height(10.dp))
+    Caption("A full-screen face for the nightstand. Starts from here, the launcher icon's long-press menu, or as the screen saver while charging.")
+    Spacer(Modifier.height(14.dp))
+    Kicker("Face")
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        StandbyFaces.choices.forEach { face ->
+            val on = face.name == settings.standbyFace
+            BasicText(
+                stringResource(face.title).uppercase(),
+                Modifier
+                    .clip(PwShapes.Small)
+                    .background(if (on) c.accentSoft else Color.Transparent)
+                    .border(1.dp, if (on) c.accent else c.line, PwShapes.Small)
+                    .clickable(role = Role.RadioButton) { onSettings(settings.copy(standbyFace = face.name)) }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                style = monoStyle(if (on) c.text else c.textDim, 10.sp, bold = true, tracking = 0.12.em),
+                maxLines = 1,
+            )
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    SettingRow("Night", "Dim red · auto 22–07 or in the dark") {
+        Segmented(
+            listOf(NightMode.OFF to "Off", NightMode.AUTO to "Auto", NightMode.ALWAYS to "On"),
+            settings.night,
+            { onSettings(settings.copy(night = it)) },
+        )
+    }
+    SettingRow("Wind-down", "Sleep goal before next alarm") {
+        Segmented(
+            listOf(0 to "Off", 420 to "7h", 480 to "8h", 540 to "9h"),
+            settings.sleepGoalMinutes,
+            { onSettings(settings.copy(sleepGoalMinutes = it)) },
+        )
+    }
+    Spacer(Modifier.height(16.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton("Start stand-by", onStart, primary = true, key = "▶")
+        PillButton("Screen saver", onScreensaver)
+    }
+}
+
 @Composable
 private fun Licenses() {
     val c = Pw.colors
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    SectionHeader("03", "Credits")
+    SectionHeader("04", "Credits")
     Spacer(Modifier.height(10.dp))
     Caption("Style: triplet·design (antigrav-style). Type: Doto, Space Mono and Space Grotesk, all SIL Open Font License 1.1. Not affiliated with Nothing.")
     Spacer(Modifier.height(12.dp))

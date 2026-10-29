@@ -37,6 +37,8 @@ import it.triplette.polygenwatch.clock.WorldClocks
 import it.triplette.polygenwatch.data.CalendarRepository
 import it.triplette.polygenwatch.data.WeatherRepository
 import it.triplette.polygenwatch.settings.AppSettings
+import it.triplette.polygenwatch.standby.Bedtime
+import it.triplette.polygenwatch.standby.StandbyActivity
 import it.triplette.polygenwatch.settings.SettingsStore
 import it.triplette.polygenwatch.settings.WidgetHours
 import it.triplette.polygenwatch.settings.orSystem
@@ -188,6 +190,8 @@ class MainActivity : ComponentActivity() {
                             onGrantCalendar = ::requestCalendar,
                             onGrantWeather = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                             onPin = ::pin,
+                            onStartStandby = { startActivity(Intent(this, StandbyActivity::class.java)) },
+                            onOpenScreensaver = ::openScreensaverSettings,
                         )
                     }
                 }
@@ -265,6 +269,7 @@ class MainActivity : ComponentActivity() {
         store.saveApp(settings)
         state = state?.copy(settings = settings)
         refreshWidgets()
+        Bedtime.reschedule(this)
     }
 
     private fun requestCalendar() {
@@ -331,6 +336,11 @@ class MainActivity : ComponentActivity() {
     private fun openFullScreenSettings() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
         startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", packageName, null)))
+    }
+
+    private fun openScreensaverSettings() {
+        val opened = runCatching { startActivity(Intent(Settings.ACTION_DREAM_SETTINGS)) }.isSuccess
+        if (!opened) refresh(notice = "This phone has no screen saver setting. Use Start stand-by instead.")
     }
 
     private fun openAppSettings() {
