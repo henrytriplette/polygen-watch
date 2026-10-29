@@ -13,6 +13,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val alarm = AlarmRepository.get(context, id) ?: return
         if (!snooze && !alarm.enabled) return
 
+        if (snooze) AlarmRepository.clearSnooze(context, id)
         if (!snooze) {
             if (alarm.repeating) AlarmScheduler.schedule(context, alarm) // next occurrence
             else AlarmRepository.save(context, alarm.copy(enabled = false))

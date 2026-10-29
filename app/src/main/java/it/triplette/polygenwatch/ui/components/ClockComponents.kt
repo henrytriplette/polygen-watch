@@ -27,9 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -138,17 +140,23 @@ fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = M
     }
 }
 
-/** Round outline button that repeats while held: first step on press, then accelerating. */
+/**
+ * Round outline button: a tap steps once, holding repeats with acceleration. The tap goes through
+ * onClick because inside a scrolling page Compose reports a quick tap's press and release in the
+ * same frame, so the pressed state alone would miss it.
+ */
 @Composable
 fun RepeatButton(label: String, onStep: () -> Unit, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val c = Pw.colors
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val step by rememberUpdatedState(onStep)
+    var repeated by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
         if (!pressed) return@LaunchedEffect
-        step()
+        repeated = false
         delay(400)
+        repeated = true
         var gap = 120L
         while (true) {
             step()
@@ -161,7 +169,11 @@ fun RepeatButton(label: String, onStep: () -> Unit, modifier: Modifier = Modifie
             .size(size)
             .background(if (pressed) c.hover else Color.Transparent, CircleShape)
             .border(1.dp, c.lineStrong, CircleShape)
-            .clickable(interaction, indication = null, role = Role.Button) {},
+            .clickable(interaction, indication = null, role = Role.Button) {
+                // A hold already stepped while repeating; its release shouldn't add one more.
+                if (!repeated) step()
+                repeated = false
+            },
         contentAlignment = Alignment.Center,
     ) {
         BasicText(label, style = monoStyle(c.text, 16.sp, bold = true))

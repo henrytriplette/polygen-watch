@@ -45,6 +45,7 @@ import it.triplette.polygenwatch.ui.components.rememberNow
 import it.triplette.polygenwatch.ui.components.sansStyle
 import it.triplette.polygenwatch.ui.theme.Pw
 import it.triplette.polygenwatch.ui.theme.PwShapes
+import java.time.Instant
 import java.time.ZoneId
 
 data class AlarmPermissions(val notifications: Boolean, val fullScreen: Boolean)
@@ -52,6 +53,7 @@ data class AlarmPermissions(val notifications: Boolean, val fullScreen: Boolean)
 @Composable
 fun AlarmsScreen(
     alarms: List<Alarm>,
+    snoozes: Map<Int, Long>,
     is24: Boolean,
     permissions: AlarmPermissions,
     newId: () -> Int,
@@ -86,12 +88,13 @@ fun AlarmsScreen(
     TabPage {
         Wordmark("POLYGEN", "WATCH", size = 18.sp)
         Spacer(Modifier.height(24.dp))
-        val next = alarms.filter { it.enabled }.minOfOrNull { AlarmMath.nextTrigger(it, now, ZoneId.systemDefault()) }
+        val next = (alarms.filter { it.enabled }.map { AlarmMath.nextTrigger(it, now, ZoneId.systemDefault()) } + snoozes.values)
+            .filter { it > now }.minOrNull()
         SectionHeader("01", "Alarms", note = next?.let { "next in ${AlarmMath.countdown(it, now)}" } ?: "none set")
         Spacer(Modifier.height(12.dp))
 
         if (!permissions.notifications) {
-            Warning("Notifications are off", "Alarms ring silently on the lock screen without them.", "Allow", onGrantNotifications)
+            Warning("Notifications are off", "Alarms still sound, but the ring screen can't appear.", "Allow", onGrantNotifications)
         } else if (!permissions.fullScreen) {
             Warning("Full-screen alarms are off", "Alarms only show as a notification.", "Open", onGrantFullScreen)
         }
@@ -103,6 +106,7 @@ fun AlarmsScreen(
         alarms.forEach { alarm ->
             AlarmRow(
                 alarm = alarm,
+                snoozedUntil = snoozes[alarm.id]?.takeIf { it > now },
                 is24 = is24,
                 now = now,
                 onToggle = { onSave(alarm.copy(enabled = it)) },
@@ -145,33 +149,52 @@ private fun Warning(title: String, caption: String, action: String, onClick: () 
 }
 
 @Composable
-private fun AlarmRow(alarm: Alarm, is24: Boolean, now: Long, onToggle: (Boolean) -> Unit, onClick: () -> Unit) {
+private fun AlarmRow(
+    alarm: Alarm,
+    snoozedUntil: Long?,
+    is24: Boolean,
+    now: Long,
+    onToggle: (Boolean) -> Unit,
+    onClick: () -> Unit,
+) {
     val c = Pw.colors
     val (time, suffix) = TimeText.hm(alarm.hour, alarm.minute, is24)
-    val ink = if (alarm.enabled) c.text else c.textGhost
+    val on = alarm.enabled || snoozedUntil != null
+    val ink = if (on) c.text else c.textGhost
     Panel(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    DotTime(time, 40.sp, color = ink, separatorColor = if (alarm.enabled) c.accent else c.textGhost)
+                    DotTime(time, 40.sp, color = ink, separatorColor = if (on) c.accent else c.textGhost)
                     if (suffix != null) {
                         Spacer(Modifier.width(8.dp))
                         Kicker(suffix, Modifier.padding(bottom = 10.dp))
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                val status = if (alarm.enabled) {
-                    "${TimeText.days(alarm.days)} · IN ${AlarmMath.countdown(AlarmMath.nextTrigger(alarm, now, ZoneId.systemDefault()), now)}"
-                } else {
-                    "${TimeText.days(alarm.days)} · OFF"
+                val status = when {
+                    snoozedUntil != null -> {
+                        val (at, atSuffix) = TimeText.hm(Instant.ofEpochMilli(snoozedUntil).atZone(ZoneId.systemDefault()), is24)
+                        "SNOOZED · UNTIL $at${atSuffix?.let { " $it" }.orEmpty()}"
+                    }
+                    alarm.enabled ->
+                        "${TimeText.days(alarm.days)} · IN ${AlarmMath.countdown(AlarmMath.nextTrigger(alarm, now, ZoneId.systemDefault()), now)}"
+                    else -> "${TimeText.days(alarm.days)} · OFF"
                 }
-                Kicker(status, color = if (alarm.enabled) c.textDim else c.textGhost)
+                Kicker(
+                    status,
+                    color = when {
+                        snoozedUntil != null -> c.accent
+                        alarm.enabled -> c.textDim
+                        else -> c.textGhost
+                    },
+                )
                 if (alarm.label.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
                     BasicText(alarm.label, style = sansStyle(ink, 14.sp), maxLines = 1)
                 }
             }
-            Toggle(alarm.enabled, onToggle)
+            Toggle(on, onToggle)
         }
     }
 }

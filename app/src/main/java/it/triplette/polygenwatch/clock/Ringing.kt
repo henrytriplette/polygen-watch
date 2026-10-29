@@ -13,6 +13,12 @@ data class Ringing(
     enum class Kind { ALARM, TIMER }
 }
 
+/** Whether one of our screens is on display, so a ring can take over directly. */
+object AppVisibility {
+    @Volatile
+    var visible = false
+}
+
 object RingState {
     internal val mutable = MutableStateFlow<Ringing?>(null)
     val current: StateFlow<Ringing?> = mutable

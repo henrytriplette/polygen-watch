@@ -29,21 +29,28 @@ object AlarmScheduler {
     fun snooze(context: Context, alarmId: Int, now: Long = System.currentTimeMillis()) {
         val at = now + SNOOZE_MINUTES * 60_000
         setClock(context, at, fire(context, alarmId, snooze = true), alarmId)
+        AlarmRepository.setSnooze(context, alarmId, at)
     }
 
     fun cancel(context: Context, alarmId: Int) {
         val manager = context.getSystemService(AlarmManager::class.java)
         manager.cancel(fire(context, alarmId, snooze = false))
-        manager.cancel(fire(context, alarmId, snooze = true))
+        cancelSnooze(context, alarmId)
     }
 
     fun cancelSnooze(context: Context, alarmId: Int) {
         context.getSystemService(AlarmManager::class.java).cancel(fire(context, alarmId, snooze = true))
+        AlarmRepository.clearSnooze(context, alarmId)
     }
 
     /** After boot, a clock change or an upgrade: the system forgets pending alarms. */
     fun rescheduleAll(context: Context) {
         AlarmRepository.all(context).forEach { schedule(context, it) }
+        val now = System.currentTimeMillis()
+        AlarmRepository.snoozes(context).value.orEmpty().forEach { (id, at) ->
+            if (at > now) setClock(context, at, fire(context, id, snooze = true), id)
+            else AlarmRepository.clearSnooze(context, id)
+        }
     }
 
     private fun setClock(context: Context, at: Long, operation: PendingIntent, alarmId: Int) {

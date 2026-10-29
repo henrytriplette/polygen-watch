@@ -16,7 +16,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -32,6 +31,7 @@ enum class Sky(@param:DrawableRes val icon: Int, val label: String) {
     CLEAR(R.drawable.wx_sun, "Clear"),
     CLEAR_NIGHT(R.drawable.wx_moon, "Clear"),
     PARTLY(R.drawable.wx_partly, "Partly cloudy"),
+    PARTLY_NIGHT(R.drawable.wx_partly_night, "Partly cloudy"),
     CLOUDY(R.drawable.wx_cloud, "Cloudy"),
     FOG(R.drawable.wx_fog, "Fog"),
     RAIN(R.drawable.wx_rain, "Rain"),
@@ -42,7 +42,7 @@ enum class Sky(@param:DrawableRes val icon: Int, val label: String) {
 object WeatherFormat {
     fun sky(code: Int, isDay: Boolean): Sky = when (code) {
         0 -> if (isDay) Sky.CLEAR else Sky.CLEAR_NIGHT
-        1, 2 -> Sky.PARTLY
+        1, 2 -> if (isDay) Sky.PARTLY else Sky.PARTLY_NIGHT
         3 -> Sky.CLOUDY
         45, 48 -> Sky.FOG
         in 51..67, in 80..82 -> Sky.RAIN
@@ -69,6 +69,7 @@ object WeatherFormat {
 object WeatherRepository {
     private const val PREFS = "polygen_watch_weather"
     const val STALE_MS = 30 * 60_000L
+    private const val FIX_TIMEOUT_S = 30L
 
     fun hasPermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -151,21 +152,31 @@ object WeatherRepository {
     }
 
     @Suppress("MissingPermission") // guarded by hasPermission()
+    /**
+     * Asks fused first (Wi-Fi/cell, cheap); falls back to GPS when that has nothing, e.g. with
+     * Wi-Fi scanning off. With coarse permission the platform blurs a GPS fix to ~2 km.
+     */
     private fun currentLocation(context: Context): Location? {
         val manager = context.getSystemService(LocationManager::class.java)
-        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) } ?: return null
+        return listOf(LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+            .firstNotNullOfOrNull { currentLocation(manager, it) }
+    }
+
+    @Suppress("MissingPermission") // guarded by hasPermission()
+    private fun currentLocation(manager: LocationManager, provider: String): Location? {
+        // A cold fix can take a while; the platform gives up after ~30s and reports null.
         val latch = CountDownLatch(1)
         var result: Location? = null
-        val executor = Executors.newSingleThreadExecutor()
+        val signal = CancellationSignal()
         runCatching {
-            manager.getCurrentLocation(provider, CancellationSignal(), executor) { location ->
+            // Deliver on the binder thread: nothing to shut down if the fix lands late.
+            manager.getCurrentLocation(provider, signal, Runnable::run) { location ->
                 result = location
                 latch.countDown()
             }
-            latch.await(10, TimeUnit.SECONDS)
+            if (!latch.await(FIX_TIMEOUT_S, TimeUnit.SECONDS)) signal.cancel()
         }
-        executor.shutdown()
         return result
     }
 

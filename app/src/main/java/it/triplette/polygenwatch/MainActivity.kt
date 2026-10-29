@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.core.content.edit
 import it.triplette.polygenwatch.clock.AlarmRepository
+import it.triplette.polygenwatch.clock.AppVisibility
 import it.triplette.polygenwatch.clock.Notifications
 import it.triplette.polygenwatch.clock.Stopwatch
 import it.triplette.polygenwatch.clock.StopwatchState
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity() {
         WidgetPreviews.publishOnce(this)
 
         val alarmsFlow = AlarmRepository.alarms(this)
+        val snoozesFlow = AlarmRepository.snoozes(this)
         val timerFlow = TimerController.state(this)
         val stopwatchFlow = Stopwatch.state(this)
         val citiesFlow = WorldClocks.cities(this)
@@ -116,6 +118,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
             val alarms by alarmsFlow.collectAsState()
+            val snoozes by snoozesFlow.collectAsState()
             val timer by timerFlow.collectAsState()
             val stopwatch by stopwatchFlow.collectAsState()
             val cities by citiesFlow.collectAsState()
@@ -126,6 +129,7 @@ class MainActivity : ComponentActivity() {
                     when (page) {
                         Tab.ALARM -> AlarmsScreen(
                             alarms = alarms.orEmpty(),
+                            snoozes = snoozes.orEmpty(),
                             is24 = is24,
                             permissions = permissions,
                             newId = { AlarmRepository.newId(this) },
@@ -189,6 +193,16 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         tabFrom(intent)?.let(::selectTab)
         if (intent.getBooleanExtra(Intents.EXTRA_REQUEST_CALENDAR, false)) requestCalendar()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppVisibility.visible = true
+    }
+
+    override fun onStop() {
+        AppVisibility.visible = false
+        super.onStop()
     }
 
     override fun onResume() {

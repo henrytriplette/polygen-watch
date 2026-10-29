@@ -9,6 +9,7 @@ class WeatherFormatTest {
         assertEquals(Sky.CLEAR, WeatherFormat.sky(0, isDay = true))
         assertEquals(Sky.CLEAR_NIGHT, WeatherFormat.sky(0, isDay = false))
         assertEquals(Sky.PARTLY, WeatherFormat.sky(2, isDay = true))
+        assertEquals(Sky.PARTLY_NIGHT, WeatherFormat.sky(2, isDay = false))
         assertEquals(Sky.CLOUDY, WeatherFormat.sky(3, isDay = true))
         assertEquals(Sky.FOG, WeatherFormat.sky(45, isDay = true))
         assertEquals(Sky.RAIN, WeatherFormat.sky(61, isDay = true))

@@ -74,6 +74,13 @@ class RingService : Service() {
         )
         releaseOutputs()
         RingState.mutable.value = ringing
+        // With our app on screen a full-screen intent only shows a heads-up; open the ring
+        // screen ourselves (allowed while we have a visible window).
+        if (AppVisibility.visible) {
+            runCatching {
+                startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
         play(sound)
         if (vibrate) vibrate()
         handler.removeCallbacksAndMessages(null)
