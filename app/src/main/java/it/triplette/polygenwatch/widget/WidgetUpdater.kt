@@ -1,5 +1,6 @@
 package it.triplette.polygenwatch.widget
 
+import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.Bundle
@@ -7,6 +8,8 @@ import android.util.SizeF
 import androidx.core.os.BundleCompat
 import it.triplette.polygenwatch.data.Battery
 import it.triplette.polygenwatch.data.CalendarRepository
+import it.triplette.polygenwatch.data.WeatherFormat
+import it.triplette.polygenwatch.data.WeatherRepository
 import it.triplette.polygenwatch.settings.SettingsStore
 import it.triplette.polygenwatch.work.WidgetScheduler
 
@@ -16,6 +19,9 @@ object WidgetUpdater {
     @Volatile
     private var calendarCache: Pair<Long, LiveData>? = null
     private const val CALENDAR_CACHE_MS = 5 * 60_000L
+
+    /** Past this, a reading is too old to show as current conditions. */
+    private const val WEATHER_MAX_AGE_MS = 3 * 60 * 60_000L
 
     /** [tick]: a minute redraw; reuses the cached calendar read and skips rescheduling. */
     fun updateAll(context: Context, tick: Boolean = false) {
@@ -44,7 +50,15 @@ object WidgetUpdater {
         }?.second
         val access = hit?.calendarAccess ?: CalendarRepository.hasAccess(context)
         val event = if (hit != null) hit.event else if (access) CalendarRepository.nextEvent(context, now) else null
-        val data = LiveData(now = now, calendarAccess = access, event = event, battery = Battery.read(context))
+        val data = LiveData(
+            now = now,
+            calendarAccess = access,
+            event = event,
+            battery = Battery.read(context),
+            nextAlarm = context.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime,
+            weather = WeatherRepository.cached(context)?.takeIf { now - it.at < WEATHER_MAX_AGE_MS },
+            fahrenheit = WeatherFormat.usesFahrenheit(),
+        )
         if (hit == null) calendarCache = now to data
         return data
     }

@@ -28,5 +28,33 @@
             layout="@layout/widget_accent_rule"
             android:layout_width="match_parent"
             android:layout_height="2dp" />
+
+        <LinearLayout
+            android:id="@+id/weather_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/weather_icon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/wx_cloud"
+                android:tint="@color/pw_text" />
+
+            <TextView
+                android:id="@+id/weather_temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/space_mono_bold"
+                android:maxLines="1"
+                android:textColor="@color/pw_text"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

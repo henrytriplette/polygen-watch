@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invisible 300dp dial: sizes the AnalogClock; the visible dial is drawn on the canvas layers. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <size android:width="300dp" android:height="300dp" />
+    <solid android:color="#00000000" />
+</shape>

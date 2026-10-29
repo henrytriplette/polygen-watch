@@ -31,6 +31,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        // Robolectric renders the canvas faces off-device (see FacePreviewRenderTest).
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -44,4 +49,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

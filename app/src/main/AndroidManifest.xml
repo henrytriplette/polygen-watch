@@ -3,12 +3,22 @@
 
     <!-- Optional: Micrographics shows the next event when granted. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <!-- Clock app: minute redraws of drawn widget digits (and, later, alarms) need exact timing. -->
+    <!-- Clock app: alarms, timers and minute redraws of drawn widget digits need exact timing. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Ringing alarms and timers. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Optional weather on some faces: coarse position (foreground only) + Open-Meteo. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -27,6 +37,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".clock.RingActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
+
+        <service
+            android:name=".clock.RingService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <receiver
+            android:name=".clock.AlarmReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".clock.TimerReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".widget.ConfigureActivity"
@@ -75,6 +107,138 @@
         </receiver>
 
         <receiver
+            android:name=".widget.AnalogMinimalWidget"
+            android:exported="true"
+            android:label="@string/face_analog_minimal">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_analog_minimal" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TypographicWidget"
+            android:exported="true"
+            android:label="@string/face_typographic">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_typographic" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ModularWidget"
+            android:exported="true"
+            android:label="@string/face_modular">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_modular" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CircularProgressWidget"
+            android:exported="true"
+            android:label="@string/face_circular_progress">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_circular_progress" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.VerticalWidget"
+            android:exported="true"
+            android:label="@string/face_vertical">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_vertical" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.AbstractWidget"
+            android:exported="true"
+            android:label="@string/face_abstract">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_abstract" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.CircleDotsWidget"
+            android:exported="true"
+            android:label="@string/face_circle_dots">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_circle_dots" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.FlipWidget"
+            android:exported="true"
+            android:label="@string/face_flip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_flip" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.RailWidget"
+            android:exported="true"
+            android:label="@string/face_rail">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_rail" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OrbitalWidget"
+            android:exported="true"
+            android:label="@string/face_orbital">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_orbital" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.PixelWidget"
+            android:exported="true"
+            android:label="@string/face_pixel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_pixel" />
+        </receiver>
+
+        <receiver
             android:name=".SystemEventsReceiver"
             android:exported="false">
             <intent-filter>
@@ -83,6 +247,7 @@
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
             </intent-filter>
         </receiver>
 

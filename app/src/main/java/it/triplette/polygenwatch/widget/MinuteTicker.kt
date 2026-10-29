@@ -10,7 +10,7 @@ import it.triplette.polygenwatch.settings.SettingsStore
 import kotlin.concurrent.thread
 
 /**
- * Redraws drawn-mode widgets at each minute boundary.
+ * Redraws canvas faces, and drawn-mode digits, at each minute boundary.
  *
  * Uses a non-waking RTC alarm: it fires on time while the screen is on, and while the device
  * sleeps it waits for the next wake. That covers every moment a home-screen widget is visible
@@ -22,8 +22,10 @@ object MinuteTicker {
     private const val SLACK_MS = 250L
 
     fun sync(context: Context) {
-        val needed = SettingsStore(context).app().digits == DigitMode.DRAWN &&
-            ClockFace.entries.any { it.widgetIds(context).isNotEmpty() }
+        val drawn = SettingsStore(context).app().digits == DigitMode.DRAWN
+        val needed = ClockFace.entries.any { face ->
+            (face.ticking || drawn) && face.widgetIds(context).isNotEmpty()
+        }
         if (needed) schedule(context) else cancel(context)
     }
 

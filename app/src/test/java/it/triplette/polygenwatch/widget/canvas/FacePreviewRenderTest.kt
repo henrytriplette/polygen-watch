@@ -1,0 +1,120 @@
+package it.triplette.polygenwatch.widget.canvas
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import androidx.test.core.app.ApplicationProvider
+import it.triplette.polygenwatch.R
+import it.triplette.polygenwatch.data.BatteryState
+import it.triplette.polygenwatch.data.WeatherSnapshot
+import it.triplette.polygenwatch.design.Palette
+import it.triplette.polygenwatch.design.Palettes
+import it.triplette.polygenwatch.widget.ClockFace
+import it.triplette.polygenwatch.widget.LiveData
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/**
+ * Paints every canvas face off-device at the reference time (Mon 27 Oct, 14:37:20) and writes a
+ * contact sheet per theme to app/build/face-previews/ for eyeballing. The analog hands, which
+ * AnalogClock draws on the device, are composited here from the same drawables.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class FacePreviewRenderTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val zone = ZoneId.of("Europe/Rome")
+    private val now = ZonedDateTime.of(2026, 10, 26, 14, 37, 20, 0, zone)
+
+    private val data = LiveData(
+        now = now.toInstant().toEpochMilli(),
+        calendarAccess = false,
+        event = null,
+        battery = BatteryState(78, charging = false),
+        nextAlarm = now.plusHours(17).toInstant().toEpochMilli(),
+        weather = WeatherSnapshot(tempC = 16.0, code = 3, isDay = true, at = now.toInstant().toEpochMilli()),
+    )
+
+    @Test
+    fun renderContactSheets() {
+        val out = File("build/face-previews").apply { mkdirs() }
+        listOf("dark" to Palettes.Dark, "light" to Palettes.Light).forEach { (name, palette) ->
+            val sheet = sheet(palette)
+            File(out, "faces-$name.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        assertTrue(File(out, "faces-dark.png").length() > 0)
+    }
+
+    private fun sheet(palette: Palette): Bitmap {
+        val faces = ClockFace.entries.filter { it.painter != null }
+        val tile = (SIZE_DP * SCALE).toInt()
+        val gap = 24
+        val cols = 4
+        val rows = (faces.size + cols - 1) / cols
+        val sheet = Bitmap.createBitmap(cols * (tile + gap) + gap, rows * (tile + gap) + gap, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        canvas.drawColor(if (palette == Palettes.Dark) 0xFF101418.toInt() else 0xFFD8D8D8.toInt())
+        faces.forEachIndexed { i, face ->
+            val x = gap + (i % cols) * (tile + gap)
+            val y = gap + (i / cols) * (tile + gap)
+            canvas.drawBitmap(face(face, palette), x.toFloat(), y.toFloat(), null)
+        }
+        return sheet
+    }
+
+    private fun face(face: ClockFace, palette: Palette): Bitmap {
+        val size = SIZE_DP
+        val fc = FaceCanvas(context, size, size, SCALE)
+        val hands = face.painter!!.paint(fc, FaceInput(now, is24 = true, data = if (face.live) data else null))
+
+        val out = Bitmap.createBitmap((size * SCALE).toInt(), (size * SCALE).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val radius = 20 * SCALE
+        canvas.drawRoundRect(0f, 0f, out.width.toFloat(), out.height.toFloat(), radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.line })
+        canvas.drawRoundRect(SCALE, SCALE, out.width - SCALE, out.height - SCALE, radius - SCALE, radius - SCALE, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.bg })
+        Role.entries.forEach { role ->
+            val layer = fc.bitmaps[role] ?: return@forEach
+            canvas.drawBitmap(layer, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = role.color(palette) })
+        }
+        hands?.let { drawHands(canvas, it, palette) }
+        return out
+    }
+
+    private fun drawHands(canvas: Canvas, hands: Hands, palette: Palette) {
+        val minuteDeg = (now.minute + now.second / 60f) * 6f
+        val hourDeg = (now.hour % 12 + now.minute / 60f) * 30f
+        val secondDeg = now.second * 6f
+        val list = buildList {
+            add((if (hands.thin) R.drawable.hand_thin_hour else R.drawable.hand_hour) to (hourDeg to palette.text))
+            add((if (hands.thin) R.drawable.hand_thin_minute else R.drawable.hand_minute) to (minuteDeg to palette.text))
+            if (hands.seconds) add(R.drawable.hand_second to (secondDeg to palette.accent))
+        }
+        val half = hands.diameter / 2 * SCALE
+        val cx = hands.cx * SCALE
+        val cy = hands.cy * SCALE
+        list.forEach { (res, spec) ->
+            val (deg, color) = spec
+            val d = context.getDrawable(res)!!.mutate()
+            d.setTint(color)
+            d.setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
+            canvas.save()
+            canvas.rotate(deg, cx, cy)
+            d.draw(canvas)
+            canvas.restore()
+        }
+    }
+
+    private companion object {
+        const val SIZE_DP = 170f
+        const val SCALE = 2.5f
+    }
+}

@@ -1,0 +1,374 @@
+package it.triplette.polygenwatch.widget.canvas
+
+import it.triplette.polygenwatch.data.WeatherFormat
+import it.triplette.polygenwatch.design.Doto
+import it.triplette.polygenwatch.ui.clock.TimeText
+import it.triplette.polygenwatch.widget.LiveData
+import it.triplette.polygenwatch.widget.canvas.FaceCanvas.Align
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.min
+
+/** Everything a face needs to paint one minute. */
+class FaceInput(
+    val now: ZonedDateTime,
+    val is24: Boolean,
+    val data: LiveData?,
+    val locale: Locale = Locale.getDefault(),
+) {
+    private val hm = TimeText.hm(now, is24)
+    /** "14:37" (or "02:37" in 12h). */
+    val time: String = hm.first
+    val suffix: String? = hm.second
+    val hours: String = time.substringBefore(':')
+    val minutes: String = time.substringAfter(':')
+    val day: String = now.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).uppercase(locale)
+    val date: String = "${now.dayOfMonth} ${now.month.getDisplayName(TextStyle.SHORT, locale).uppercase(locale)}"
+    val dayDate: String = "$day ${now.dayOfMonth}"
+
+    val weather = data?.weather
+    val temperature: String? = weather?.let { WeatherFormat.temperature(it.tempC, data?.fahrenheit == true) }
+    val sky = weather?.let { WeatherFormat.sky(it.code, it.isDay) }
+
+    /** 0..1 through the current hour / 12-hour dial / day. */
+    val minuteFraction: Float get() = (now.minute + now.second / 60f) / 60f
+    val hourFraction: Float get() = ((now.hour % 12) + now.minute / 60f) / 12f
+    val dayFraction: Float get() = (now.hour + now.minute / 60f) / 24f
+}
+
+/** Where to put the self-ticking AnalogClock over a painted dial, in dp. */
+data class Hands(val cx: Float, val cy: Float, val diameter: Float, val thin: Boolean = false, val seconds: Boolean = true)
+
+fun interface FacePainter {
+    fun paint(c: FaceCanvas, f: FaceInput): Hands?
+}
+
+// --- shared pieces ---------------------------------------------------------------------------
+
+private fun labelSize(c: FaceCanvas) = (min(c.width, c.height) * 0.075f).coerceIn(9f, 14f)
+
+/** "MON" over "27 OCT" in mono. Returns the bottom y. */
+private fun dateStack(c: FaceCanvas, f: FaceInput, x: Float, top: Float, size: Float, align: Align = Align.START): Float {
+    c.text(Role.DIM, f.day, c.fonts.mono, size, x, top + size, align, tracking = 0.08f)
+    c.text(Role.TEXT, f.date, c.fonts.mono, size, x, top + size * 2.4f, align, tracking = 0.08f)
+    return top + size * 2.4f
+}
+
+/** Cloud icon + "16°". Returns the drawn width, 0 without weather. */
+private fun weatherInline(c: FaceCanvas, f: FaceInput, x: Float, baseline: Float, size: Float, align: Align = Align.START): Float {
+    val sky = f.sky ?: return 0f
+    val temp = f.temperature ?: return 0f
+    val iconSize = size * 1.5f
+    val gap = size * 0.5f
+    val total = iconSize + gap + c.measure(temp, c.fonts.mono, size)
+    val left = when (align) {
+        Align.START -> x
+        Align.CENTER -> x - total / 2
+        Align.END -> x - total
+    }
+    c.icon(Role.TEXT, sky.icon, left, baseline - iconSize * 0.85f, iconSize)
+    c.text(Role.TEXT, temp, c.fonts.mono, size, left + iconSize + gap, baseline)
+    return total
+}
+
+/** 60 dial marks: long bars at the quarters, medium every 5 minutes, fine minute ticks. */
+private fun dialTicks(c: FaceCanvas, cx: Float, cy: Float, r: Float) {
+    for (i in 0 until 60) {
+        val deg = i * 6f
+        when {
+            i % 15 == 0 -> c.tick(Role.TEXT, cx, cy, deg, r * 0.86f, r, r * 0.03f)
+            i % 5 == 0 -> c.tick(Role.DIM, cx, cy, deg, r * 0.9f, r, r * 0.018f)
+            else -> c.tick(Role.GHOST, cx, cy, deg, r * 0.94f, r, r * 0.012f)
+        }
+    }
+}
+
+/** Separator dots for drawn Doto read-outs, on rows 2 and 4 of the digit grid. */
+private fun dotoColon(c: FaceCanvas, role: Role, x: Float, baseline: Float, em: Float, square: Boolean) {
+    val r = 0.045f * em
+    for (row in listOf(0.45f, 0.25f)) {
+        val cy = baseline - row * em
+        if (square) c.rect(role, x - r, cy - r, x + r, cy + r) else c.circle(role, x, cy, r)
+    }
+}
+
+// --- faces -----------------------------------------------------------------------------------
+
+object Painters {
+
+    /** 02 · Analog Minimal: tick dial, date at three o'clock, red seconds. */
+    val analogMinimal = FacePainter { c, f ->
+        val r = min(c.width, c.height) / 2 - 12
+        val cx = c.width / 2
+        val cy = c.height / 2
+        dialTicks(c, cx, cy, r)
+        val size = labelSize(c)
+        c.text(Role.DIM, f.day, c.fonts.mono, size, cx + r * 0.42f, cy - size * 0.2f)
+        c.text(Role.TEXT, f.now.dayOfMonth.toString(), c.fonts.mono, size, cx + r * 0.42f, cy + size * 1.2f)
+        Hands(cx, cy, r * 2)
+    }
+
+    /** 05 · Circular Progress: minute arc in red, hour arc in ink, on a ghost track. */
+    val circularProgress = FacePainter { c, f ->
+        val size = labelSize(c)
+        val r = min(c.width, c.height) / 2 - 18
+        val cx = c.width / 2 - size * 0.8f
+        val cy = c.height / 2
+        val stroke = r * 0.09f
+        c.ring(Role.GHOST, cx, cy, r, stroke)
+        c.arc(Role.ACCENT, cx, cy, r, 0f, f.minuteFraction * 360f, stroke)
+        val hourDeg = f.hourFraction * 360f
+        c.arc(Role.TEXT, cx, cy, r, hourDeg - 50f, 50f, stroke)
+        val right = c.width - 12
+        c.text(Role.DIM, f.day, c.fonts.mono, size, right, c.height - 14 - size * 1.4f, Align.END)
+        c.text(Role.TEXT, f.now.dayOfMonth.toString(), c.fonts.mono, size, right, c.height - 14, Align.END)
+        Hands(cx, cy, (r - stroke) * 2 * 0.95f)
+    }
+
+    /** 07 · Abstract: two overlapping pills behind thin hands. */
+    val abstract = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val pillW = min(w * 0.36f, h * 0.5f)
+        val l1 = w * 0.1f
+        c.rect(Role.PANEL, l1, h * 0.14f, l1 + pillW, h * 0.86f, pillW / 2)
+        val l2 = l1 + pillW * 0.62f
+        c.rect(Role.GHOST, l2, h * 0.24f, l2 + pillW * 0.85f, h * 0.76f, pillW * 0.42f, alpha = 110)
+        val size = labelSize(c)
+        val x = w - 14
+        c.text(Role.DIM, f.day, c.fonts.mono, size, x, h / 2 - size * 0.2f, Align.END)
+        c.text(Role.TEXT, f.now.dayOfMonth.toString(), c.fonts.mono, size, x, h / 2 + size * 1.2f, Align.END)
+        Hands(l1 + pillW * 0.95f, h / 2, h * 0.72f, thin = true, seconds = false)
+    }
+
+    /** 08 · Circle Dots: a minute ring of dots, red at now, time in the middle. */
+    val circleDots = FacePainter { c, f ->
+        val r = min(c.width, c.height) / 2 - 14
+        val cx = c.width / 2
+        val cy = c.height / 2
+        val minute = f.now.minute
+        for (i in 0 until 60) {
+            val deg = i * 6f
+            when {
+                i == minute -> {
+                    val (x, y) = FaceCanvas.polar(cx, cy, r, deg)
+                    c.circle(Role.ACCENT, x, y, r * 0.03f)
+                }
+                i % 15 == 0 -> c.tick(Role.TEXT, cx, cy, deg, r * 0.93f, r * 1.04f, r * 0.028f)
+                else -> {
+                    val (x, y) = FaceCanvas.polar(cx, cy, r, deg)
+                    c.circle(if (i < minute) Role.TEXT else Role.GHOST, x, y, r * 0.013f)
+                }
+            }
+        }
+        val size = c.fit(f.time, c.fonts.grotesk, r * 1.2f, r * 0.42f)
+        c.text(Role.TEXT, f.time, c.fonts.grotesk, size, cx, cy + size * 0.3f, Align.CENTER)
+        val label = labelSize(c)
+        c.text(Role.DIM, f.dayDate, c.fonts.mono, label, cx, cy + size * 0.3f + label * 1.8f, Align.CENTER, tracking = 0.08f)
+        null
+    }
+
+    /** 11 · Orbital: the hour is a planet inside the orbit, the minute a red moon on it. */
+    val orbital = FacePainter { c, f ->
+        val h = c.height
+        val r = min(c.width * 0.3f, h / 2 - 12)
+        val cx = c.width * 0.06f + r
+        val cy = h / 2
+        c.ring(Role.GHOST, cx, cy, r, 1.2f)
+        val (px, py) = FaceCanvas.polar(cx, cy, r * 0.5f, f.hourFraction * 360f)
+        c.orb(Role.TEXT, px, py, r * 0.22f)
+        val (mx, my) = FaceCanvas.polar(cx, cy, r, f.minuteFraction * 360f)
+        c.circle(Role.ACCENT, mx, my, r * 0.05f)
+        val x = cx + r + 10
+        val size = c.fit(f.time, c.fonts.grotesk, c.width - x - 10, h * 0.16f)
+        val label = min(labelSize(c), c.fit(f.dayDate, c.fonts.mono, c.width - x - 10, 14f, 0.08f))
+        c.text(Role.TEXT, f.time, c.fonts.grotesk, size, x, cy)
+        c.text(Role.DIM, f.dayDate, c.fonts.mono, label, x, cy + label * 2f, tracking = 0.08f)
+        null
+    }
+
+    /** 10 · Rail: hours and minutes as filling rails, date and weather beside them. */
+    val rail = FacePainter { c, f ->
+        val h = c.height
+        val top = 16f
+        val bottom = h - 16f
+        val span = bottom - top
+        val x0 = c.width * 0.16f
+        val gap = min(c.width * 0.1f, 22f)
+        // Minutes: thin rail.
+        c.line(Role.GHOST, x0, top, x0, bottom, 3f)
+        c.line(Role.DIM, x0, bottom - span * f.minuteFraction, x0, bottom, 3f)
+        // Hours: thick rail, ink up to the hour, red for the hour in progress.
+        val x1 = x0 + gap
+        val thick = 9f
+        c.line(Role.GHOST, x1, top, x1, bottom, thick)
+        val hourTop = bottom - span * f.dayFraction
+        val slot = span / 24f
+        c.line(Role.TEXT, x1, hourTop, x1, bottom, thick)
+        c.line(Role.ACCENT, x1, hourTop, x1, (hourTop + slot).coerceAtMost(bottom), thick)
+        // Divider.
+        val x2 = x1 + gap
+        c.line(Role.GHOST, x2, top, x2, bottom, 1.2f)
+
+        val x = x2 + 16
+        val size = labelSize(c)
+        val timeSize = c.fit(f.time, c.fonts.grotesk, c.width - x - 10, h * 0.2f)
+        c.text(Role.TEXT, f.time, c.fonts.grotesk, timeSize, x, top + timeSize * 0.9f)
+        val dateBottom = dateStack(c, f, x, top + timeSize * 1.2f, size)
+        weatherInline(c, f, x, dateBottom + size * 2.4f, size)
+        null
+    }
+
+    /** 09 · Flip: two split cards with bold digits, date underneath. */
+    val flip = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val size = labelSize(c)
+        val pad = 12f
+        val gap = w * 0.04f
+        val cardW = (w - pad * 2 - gap) / 2
+        val cardH = min(cardW * 1.05f, h - pad * 2 - size * 2.6f)
+        val top = (h - cardH - size * 2.4f) / 2
+        listOf(f.hours to pad, f.minutes to pad + cardW + gap).forEach { (digits, left) ->
+            val right = left + cardW
+            c.rect(Role.PANEL, left, top, right, top + cardH, cardW * 0.1f)
+            val digitSize = c.fit(digits, c.fonts.groteskBold, cardW * 0.82f, cardH * 0.8f)
+            c.text(Role.TEXT, digits, c.fonts.groteskBold, digitSize, (left + right) / 2, top + cardH / 2 + digitSize * 0.35f, Align.CENTER)
+            val mid = top + cardH / 2
+            c.clear(Role.PANEL, left, mid - 1f, right, mid + 1f)
+            c.clear(Role.TEXT, left, mid - 1f, right, mid + 1f)
+        }
+        c.text(Role.DIM, "${f.day} ${f.date}", c.fonts.mono, size, w / 2, top + cardH + size * 2f, Align.CENTER, tracking = 0.2f)
+        null
+    }
+
+    /** 03 · Typographic: big stacked hours and minutes, red full stop, date at the side. */
+    val typographic = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val left = 14f
+        val right = w - 12
+        val label = min(labelSize(c), c.fit(f.date, c.fonts.mono, w * 0.3f, 14f, 0.08f))
+        val dateW = c.measure(f.date, c.fonts.mono, label, 0.08f)
+        val size = min(c.fit("88", c.fonts.groteskBold, right - dateW - 10 - left, h, -0.04f), h * 0.5f)
+        val line1 = h / 2 - size * 0.06f
+        val line2 = line1 + size * 0.76f
+        c.text(Role.TEXT, f.hours, c.fonts.groteskBold, size, left, line1, tracking = -0.04f)
+        val mw = c.text(Role.TEXT, f.minutes, c.fonts.groteskBold, size, left, line2, tracking = -0.04f)
+        c.circle(Role.ACCENT, left + mw + size * 0.08f, line2 - size * 0.06f, size * 0.06f)
+        dateStack(c, f, right, line1 - size * 0.6f, label, Align.END)
+        f.suffix?.let { c.text(Role.DIM, it, c.fonts.mono, label, right, line2, Align.END, tracking = 0.08f) }
+        null
+    }
+
+    /** 06 · Vertical: Doto hours over minutes, divider, date and weather. */
+    val vertical = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val colW = w * 0.44f
+        val em = min(colW / (2 * Doto.DIGIT_ADVANCE), (h - 28) / (2 * 0.7f + 0.25f))
+        val x = 14 + (colW - 2 * Doto.DIGIT_ADVANCE * em) / 2
+        val line1 = h / 2 - em * 0.12f
+        val line2 = line1 + em * 0.95f
+        c.text(Role.TEXT, f.hours, c.fonts.doto, em, x, line1)
+        c.text(Role.TEXT, f.minutes, c.fonts.doto, em, x, line2)
+        val divider = 14 + colW + 12
+        c.line(Role.GHOST, divider, 16f, divider, h - 16, 1.2f)
+        val tx = divider + 12
+        val label = min(labelSize(c), c.fit(f.date, c.fonts.mono, w - tx - 10, 14f, 0.08f))
+        dateStack(c, f, tx, 18f, label)
+        weatherInline(c, f, tx, h - 18, label)
+        null
+    }
+
+    /** 12 · Pixel: square-dot read-out, date below, weather in the corner. */
+    val pixel = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val label = labelSize(c)
+        val rowW = 4 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH
+        val em = min((w - 28) / rowW, (h - label * 5) / 0.85f)
+        val x = (w - rowW * em) / 2
+        val baseline = h / 2 + em * 0.2f
+        c.text(Role.TEXT, f.hours, c.fonts.dotoSquare, em, x, baseline)
+        dotoColon(c, Role.ACCENT, x + 2 * Doto.DIGIT_ADVANCE * em + 0.14f * em, baseline, em, square = true)
+        c.text(Role.TEXT, f.minutes, c.fonts.dotoSquare, em, x + (2 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH) * em, baseline)
+        c.text(Role.TEXT, "${f.day} ${f.date}", c.fonts.mono, label, x, baseline + label * 2.6f, tracking = 0.2f)
+        weatherInline(c, f, w - x, baseline + label * 5f, label, Align.END)
+        null
+    }
+
+    /** 04 · Modular: time tile, weather tile, battery ring tile and a day bar. */
+    val modular = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val pad = 10f
+        val gap = 6f
+        val label = labelSize(c)
+        val radius = 12f
+        val stroke = 1.2f
+        val timeH = h * 0.28f
+        val barH = h * 0.14f
+        val tileTop = pad + timeH + gap
+        val tileBottom = h - pad - barH - gap
+        val half = (w - pad * 2 - gap) / 2
+
+        // Time.
+        c.outline(Role.GHOST, pad, pad, w - pad, pad + timeH, radius, stroke)
+        val timeSize = c.fit(f.time, c.fonts.grotesk, half * 1.15f, timeH * 0.6f)
+        c.text(Role.TEXT, f.time, c.fonts.grotesk, timeSize, pad + 12, pad + timeH / 2 + timeSize * 0.35f)
+        c.text(Role.TEXT, f.dayDate, c.fonts.mono, label, w - pad - 12, pad + timeH / 2 + label * 0.35f, Align.END)
+
+        // Weather, or the next alarm without it.
+        val l = pad
+        c.outline(Role.GHOST, l, tileTop, l + half, tileBottom, radius, stroke)
+        val tileH = tileBottom - tileTop
+        val sky = f.sky
+        if (sky != null && f.temperature != null) {
+            val small = label * 0.8f
+            val temp = label * 1.3f
+            val iconSize = (tileH - 20 - temp - small * 1.6f).coerceIn(12f, half * 0.3f)
+            c.icon(Role.TEXT, sky.icon, l + 10, tileTop + 10, iconSize)
+            c.text(Role.TEXT, f.temperature, c.fonts.mono, temp, l + 12, tileBottom - 10 - small * 1.5f)
+            c.text(Role.DIM, sky.label, c.fonts.mono, min(small, c.fit(sky.label, c.fonts.mono, half - 20, small)), l + 12, tileBottom - 10)
+        } else {
+            c.text(Role.DIM, "ALARM", c.fonts.mono, label * 0.85f, l + 12, tileTop + 10 + label, tracking = 0.12f)
+            val next = f.data?.nextAlarm?.let {
+                TimeText.hm(Instant.ofEpochMilli(it).atZone(f.now.zone), f.is24).first
+            } ?: "--:--"
+            c.text(Role.TEXT, next, c.fonts.mono, label * 1.3f, l + 12, tileBottom - 12)
+        }
+
+        // Battery ring.
+        val r0 = l + half + gap
+        c.outline(Role.GHOST, r0, tileTop, w - pad, tileBottom, radius, stroke)
+        val ringR = min(half, tileH) / 2 - 12
+        val rcx = r0 + half / 2
+        val rcy = tileTop + tileH / 2
+        val battery = f.data?.battery
+        val percent = battery?.percent ?: 0
+        c.ring(Role.GHOST, rcx, rcy, ringR, 3f)
+        val low = battery != null && !battery.charging && percent <= 15
+        c.arc(if (low || battery?.charging == true) Role.ACCENT else Role.TEXT, rcx, rcy, ringR, 0f, percent * 3.6f, 3f)
+        c.text(Role.TEXT, if (battery != null) "$percent%" else "--", c.fonts.mono, label, rcx, rcy + label * 0.35f, Align.CENTER)
+
+        // Day bar: one tick per hour.
+        val barTop = h - pad - barH
+        c.outline(Role.GHOST, pad, barTop, w - pad, h - pad, barH / 2, stroke)
+        val inner = w - pad * 2 - barH
+        val step = inner / 24f
+        val hour = f.now.hour
+        for (i in 0 until 24) {
+            val x = pad + barH / 2 + step * (i + 0.5f)
+            val role = when {
+                i == hour -> Role.ACCENT
+                i < hour -> Role.TEXT
+                else -> Role.GHOST
+            }
+            c.line(role, x, barTop + barH * 0.3f, x, h - pad - barH * 0.3f, min(step * 0.45f, 2.5f))
+        }
+        null
+    }
+}

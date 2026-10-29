@@ -21,6 +21,40 @@
     <include layout="@layout/widget_progress" />
 
     <ImageView
+        android:id="@+id/alarm_divider"
+        android:layout_width="1dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/solid"
+        android:tint="@color/pw_line"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/alarm_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:fontFamily="@font/space_mono_bold"
+        android:letterSpacing="0.18"
+        android:text="@string/label_alarm"
+        android:textColor="@color/pw_text_mute"
+        android:textSize="9sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/alarm_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/space_mono_bold"
+        android:maxLines="1"
+        android:textColor="@color/pw_text"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <ImageView
         android:id="@+id/footer_divider"
         android:layout_width="1dp"
         android:layout_height="14dp"

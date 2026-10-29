@@ -10,6 +10,8 @@ import it.triplette.polygenwatch.R
 import it.triplette.polygenwatch.data.BatteryState
 import it.triplette.polygenwatch.data.CalendarEvent
 import it.triplette.polygenwatch.data.EventFormat
+import it.triplette.polygenwatch.data.WeatherFormat
+import it.triplette.polygenwatch.data.WeatherSnapshot
 import it.triplette.polygenwatch.design.Doto
 import it.triplette.polygenwatch.design.Palette
 import it.triplette.polygenwatch.design.Palettes
@@ -19,6 +21,8 @@ import it.triplette.polygenwatch.settings.ThemeMode
 import it.triplette.polygenwatch.settings.WidgetConfig
 import it.triplette.polygenwatch.settings.orSystem
 import it.triplette.polygenwatch.settings.resolveIs24Hour
+import it.triplette.polygenwatch.ui.clock.TimeText
+import it.triplette.polygenwatch.widget.canvas.CanvasRenderer
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Calendar
@@ -30,6 +34,10 @@ data class LiveData(
     val calendarAccess: Boolean,
     val event: CalendarEvent?,
     val battery: BatteryState,
+    /** Next alarm from any app, as the system reports it. */
+    val nextAlarm: Long? = null,
+    val weather: WeatherSnapshot? = null,
+    val fahrenheit: Boolean = false,
 ) {
     val strip: DotStrip.Layers by lazy {
         DotStrip.render(Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY))
@@ -53,7 +61,8 @@ class FaceRenderer(private val context: Context) {
         data: LiveData?,
         now: Long = System.currentTimeMillis(),
     ): RemoteViews {
-        val distinct = sizes.distinct().take(MAX_SIZES)
+        // Canvas faces carry bitmaps for every size; paint one (the portrait size) to stay small.
+        val distinct = if (face.painter != null) sizes.take(1) else sizes.distinct().take(MAX_SIZES)
         if (distinct.size == 1) return build(face, config, app, distinct[0], data, now)
         return RemoteViews(distinct.associateWith { build(face, config, app, it, data, now) })
     }
@@ -66,6 +75,14 @@ class FaceRenderer(private val context: Context) {
         data: LiveData?,
         now: Long = System.currentTimeMillis(),
     ): RemoteViews {
+        face.painter?.let { painter ->
+            val is24 = resolveIs24Hour(config.hours, app.hours).orSystem(context)
+            val rv = CanvasRenderer(context).build(painter, config, size, data, now, is24)
+            chrome(rv, Painter(rv, config.theme), config)
+            rv.setOnClickPendingIntent(android.R.id.background, Intents.alarms(context))
+            return rv
+        }
+
         val w = size.width
         val h = size.height
         val compact = face == ClockFace.MICROGRAPHICS && w < COMPACT_WIDTH
@@ -73,6 +90,7 @@ class FaceRenderer(private val context: Context) {
             ClockFace.DOT_MATRIX -> R.layout.widget_dot_matrix
             ClockFace.DOT_MATRIX_DATE -> R.layout.widget_dot_matrix_date
             ClockFace.MICROGRAPHICS -> if (compact) R.layout.widget_micrographics_compact else R.layout.widget_micrographics
+            else -> error("$face is a canvas face")
         }
         val rv = RemoteViews(context.packageName, layout)
         val paint = Painter(rv, config.theme)
@@ -92,7 +110,16 @@ class FaceRenderer(private val context: Context) {
             ClockFace.DOT_MATRIX_DATE -> {
                 kicker(rv, paint, config, is24, wordmark = false)
                 rule(rv, paint, config)
-                val em = fit((w - 48) / Doto.TIME_ROW_WIDTH, (h - 28 - KICKER_H - 4) / TIGHT_HEIGHT)
+                val weather = data?.weather?.takeIf { h >= WEATHER_MIN_HEIGHT }
+                if (weather != null) {
+                    rv.setViewVisibility(R.id.weather_row, View.VISIBLE)
+                    rv.setImageViewResource(R.id.weather_icon, WeatherFormat.sky(weather.code, weather.isDay).icon)
+                    rv.setTextViewText(R.id.weather_temp, WeatherFormat.temperature(weather.tempC, data.fahrenheit))
+                    paint.tint(R.id.weather_icon) { it.text }
+                    paint.text(R.id.weather_temp) { it.text }
+                }
+                val weatherH = if (weather != null) WEATHER_ROW_H else 0f
+                val em = fit((w - 48) / Doto.TIME_ROW_WIDTH, (h - 28 - KICKER_H - 4 - weatherH) / TIGHT_HEIGHT)
                 sizeTimeRow(rv, paint, em, tighten = true, digits)
             }
 
@@ -127,7 +154,7 @@ class FaceRenderer(private val context: Context) {
         sizeTimeRow(rv, paint, em, tighten = true, digits)
 
         event(rv, paint, config, data, is24.orSystem(context))
-        footer(rv, paint, config, data)
+        footer(rv, paint, config, data, showAlarm = !compact, is24 = is24.orSystem(context))
     }
 
     // --- pieces ----------------------------------------------------------------------------
@@ -246,7 +273,7 @@ class FaceRenderer(private val context: Context) {
         }
     }
 
-    private fun footer(rv: RemoteViews, paint: Painter, config: WidgetConfig, data: LiveData?) {
+    private fun footer(rv: RemoteViews, paint: Painter, config: WidgetConfig, data: LiveData?, showAlarm: Boolean, is24: Boolean) {
         paint.text(R.id.day_label) { it.textMute }
         paint.tint(R.id.progress_empty) { it.textGhost }
         paint.tint(R.id.progress_done) { it.text }
@@ -259,6 +286,18 @@ class FaceRenderer(private val context: Context) {
         rv.setImageViewBitmap(R.id.progress_empty, strip.empty)
         rv.setImageViewBitmap(R.id.progress_done, strip.done)
         rv.setImageViewBitmap(R.id.progress_now, strip.now)
+
+        val alarm = data.nextAlarm?.takeIf { showAlarm }
+        listOf(R.id.alarm_divider, R.id.alarm_label, R.id.alarm_value).forEach {
+            rv.setViewVisibility(it, if (alarm != null) View.VISIBLE else View.GONE)
+        }
+        if (alarm != null) {
+            val (time, suffix) = TimeText.hm(Instant.ofEpochMilli(alarm).atZone(ZoneId.systemDefault()), is24)
+            rv.setTextViewText(R.id.alarm_value, time + suffix.orEmpty().take(1))
+            paint.tint(R.id.alarm_divider) { it.line }
+            paint.text(R.id.alarm_label) { it.textMute }
+            paint.text(R.id.alarm_value) { it.text }
+        }
 
         val battery = data.battery
         rv.setTextViewText(R.id.battery_value, "${battery.percent}%")
@@ -306,6 +345,8 @@ class FaceRenderer(private val context: Context) {
 
         // Approximate heights (dp) of the fixed rows around the time, used to size the digits.
         private const val KICKER_H = 15f
+        private const val WEATHER_ROW_H = 26f
+        private const val WEATHER_MIN_HEIGHT = 110f
         private const val REGULAR_FIXED = KICKER_H + 11 + 11 + 15
         private const val COMPACT_FIXED = KICKER_H + 17 + 15
         private const val COMPACT_FIXED_WITH_EVENT = KICKER_H + 9 + 56 + 17 + 15

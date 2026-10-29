@@ -4,10 +4,10 @@ import android.app.PendingIntent
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
-import android.provider.AlarmClock
 import android.provider.CalendarContract
 import it.triplette.polygenwatch.MainActivity
 import it.triplette.polygenwatch.data.CalendarEvent
+import it.triplette.polygenwatch.ui.Tab
 
 /** Tap targets on the widgets. */
 object Intents {
@@ -15,9 +15,12 @@ object Intents {
 
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
+    /** Tapping the clock opens this app's alarms. */
     fun alarms(context: Context): PendingIntent = PendingIntent.getActivity(
         context, 1,
-        Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_TAB, Tab.ALARM.name)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         FLAGS,
     )
 

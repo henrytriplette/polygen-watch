@@ -49,10 +49,12 @@ import it.triplette.polygenwatch.ui.components.sansStyle
 import it.triplette.polygenwatch.ui.theme.Pw
 import it.triplette.polygenwatch.widget.ClockFace
 import it.triplette.polygenwatch.widget.LiveData
+import java.util.Locale
 
 data class GalleryState(
     val settings: AppSettings,
     val calendarGranted: Boolean,
+    val weatherGranted: Boolean,
     val pinSupported: Boolean,
     val installed: Map<ClockFace, Int>,
     val live: LiveData?,
@@ -64,6 +66,7 @@ fun GalleryScreen(
     state: GalleryState,
     onSettings: (AppSettings) -> Unit,
     onGrantCalendar: () -> Unit,
+    onGrantWeather: () -> Unit,
     onPin: (ClockFace) -> Unit,
 ) {
     val c = Pw.colors
@@ -97,7 +100,11 @@ fun GalleryScreen(
                     index = i + 1,
                     face = face,
                     installed = state.installed[face] ?: 0,
-                    preview = { WidgetPreview(face, previewConfig, state.settings, if (face.live) state.live else null) },
+                    preview = {
+                        val data = if (face.live) state.live else null
+                        if (face.square) WidgetPreview(face, previewConfig, state.settings, data, height = 190.dp, maxWidth = 190.dp)
+                        else WidgetPreview(face, previewConfig, state.settings, data)
+                    },
                     onPin = { onPin(face) },
                 )
                 Spacer(Modifier.height(14.dp))
@@ -126,6 +133,13 @@ fun GalleryScreen(
                     state.settings.digits,
                     { onSettings(state.settings.copy(digits = it)) },
                 )
+            }
+            SettingRow("Weather", "Coarse location, read in the app") {
+                if (state.weatherGranted) {
+                    Tag("Granted", accent = false)
+                } else {
+                    PillButton("Grant", onGrantWeather, primary = true)
+                }
             }
             SettingRow("Calendar", "Next event on Micrographics") {
                 if (state.calendarGranted) {
@@ -159,7 +173,7 @@ private fun FaceCard(
     Panel(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Kicker("Face · 0$index", color = c.accent)
+                Kicker("Face · %02d".format(Locale.ROOT, index), color = c.accent)
                 Spacer(Modifier.weight(1f))
                 if (installed > 0) Kicker("$installed placed")
             }
@@ -174,7 +188,7 @@ private fun FaceCard(
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton("Add to home", onPin, primary = true, key = "+")
-                Kicker("4×2 · resizable")
+                Kicker(if (face.square) "2×2 · resizable" else "4×2 · resizable")
             }
         }
     }

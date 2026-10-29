@@ -9,6 +9,29 @@
     <string name="face_micrographics">Micrographics</string>
     <string name="face_micrographics_desc">Time, date, next event, day progress and battery on a hairline grid.</string>
 
+    <string name="face_analog_minimal">Analog Minimal</string>
+    <string name="face_analog_minimal_desc">Tick dial, clean hands, red seconds.</string>
+    <string name="face_typographic">Typographic</string>
+    <string name="face_typographic_desc">Big stacked numbers with a red full stop.</string>
+    <string name="face_modular">Modular</string>
+    <string name="face_modular_desc">Time, weather, battery and the day on tiles.</string>
+    <string name="face_circular_progress">Circular Progress</string>
+    <string name="face_circular_progress_desc">Hands inside a ring that fills with the hour.</string>
+    <string name="face_vertical">Vertical</string>
+    <string name="face_vertical_desc">Dot-matrix hours over minutes, date and weather beside.</string>
+    <string name="face_abstract">Abstract</string>
+    <string name="face_abstract_desc">Thin hands over two overlapping pills.</string>
+    <string name="face_circle_dots">Circle Dots</string>
+    <string name="face_circle_dots_desc">A ring of minute dots around the time.</string>
+    <string name="face_flip">Flip</string>
+    <string name="face_flip_desc">Split cards with bold digits.</string>
+    <string name="face_rail">Rail</string>
+    <string name="face_rail_desc">Hours and minutes as filling rails.</string>
+    <string name="face_orbital">Orbital</string>
+    <string name="face_orbital_desc">The hour as a planet, the minute as its red moon.</string>
+    <string name="face_pixel">Pixel</string>
+    <string name="face_pixel_desc">Square-dot read-out, date and weather.</string>
+
     <string name="kicker_wordmark">POLYGEN·WATCH</string>
     <string name="label_next">NEXT</string>
     <string name="label_day">DAY</string>

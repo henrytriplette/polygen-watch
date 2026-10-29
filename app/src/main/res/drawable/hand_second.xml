@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AnalogClock hand on a 300dp dial (centre 150,150), pointing to 12. Large on purpose:
+     AnalogClock only scales hands down to fit. Tinted at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp" android:height="300dp"
+    android:viewportWidth="300" android:viewportHeight="300">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M149.2,172 L149.2,22 L150.8,22 L150.8,172z M144,150a6,6 0,1 0,12 0a6,6 0,1 0,-12 0z" />
+</vector>

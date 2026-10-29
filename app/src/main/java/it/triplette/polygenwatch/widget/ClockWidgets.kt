@@ -9,8 +9,8 @@ import it.triplette.polygenwatch.work.WidgetScheduler
 import kotlin.concurrent.thread
 
 /**
- * Shared provider. The clocks tick on their own (TextClock), so updates only happen when a widget
- * is added, resized or reconfigured, and for Micrographics when its calendar/battery data changes.
+ * Shared provider. Updates happen when a widget is added, resized or reconfigured; on top of that
+ * MinuteTicker redraws canvas faces each minute and WidgetScheduler refreshes live-data faces.
  */
 abstract class BaseClockWidget(private val face: ClockFace) : AppWidgetProvider() {
 
@@ -29,15 +29,17 @@ abstract class BaseClockWidget(private val face: ClockFace) : AppWidgetProvider(
 
     override fun onDisabled(context: Context) {
         MinuteTicker.sync(context)
+        if (!WidgetScheduler.hasLiveWidgets(context)) WidgetScheduler.stop(context)
     }
 
-    /** Micrographics reads the calendar provider, so keep it off the main thread. */
+    /** Live faces read the calendar provider, so keep it off the main thread. */
     private fun updateAsync(context: Context, ids: IntArray) {
         val pending = goAsync()
         thread(name = "pw-widget-update") {
             try {
                 WidgetUpdater.update(context, face, ids)
                 MinuteTicker.sync(context)
+                if (face.live) WidgetScheduler.start(context)
             } finally {
                 pending.finish()
             }
@@ -49,13 +51,26 @@ class DotMatrixWidget : BaseClockWidget(ClockFace.DOT_MATRIX)
 
 class DotMatrixDateWidget : BaseClockWidget(ClockFace.DOT_MATRIX_DATE)
 
-class MicrographicsWidget : BaseClockWidget(ClockFace.MICROGRAPHICS) {
-    override fun onEnabled(context: Context) {
-        WidgetScheduler.start(context)
-    }
+class AnalogMinimalWidget : BaseClockWidget(ClockFace.ANALOG_MINIMAL)
 
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        WidgetScheduler.stop(context)
-    }
-}
+class TypographicWidget : BaseClockWidget(ClockFace.TYPOGRAPHIC)
+
+class ModularWidget : BaseClockWidget(ClockFace.MODULAR)
+
+class CircularProgressWidget : BaseClockWidget(ClockFace.CIRCULAR_PROGRESS)
+
+class VerticalWidget : BaseClockWidget(ClockFace.VERTICAL)
+
+class AbstractWidget : BaseClockWidget(ClockFace.ABSTRACT)
+
+class CircleDotsWidget : BaseClockWidget(ClockFace.CIRCLE_DOTS)
+
+class FlipWidget : BaseClockWidget(ClockFace.FLIP)
+
+class RailWidget : BaseClockWidget(ClockFace.RAIL)
+
+class OrbitalWidget : BaseClockWidget(ClockFace.ORBITAL)
+
+class PixelWidget : BaseClockWidget(ClockFace.PIXEL)
+
+class MicrographicsWidget : BaseClockWidget(ClockFace.MICROGRAPHICS)
