@@ -47,6 +47,9 @@ fun interface FacePainter {
 
 // --- shared pieces ---------------------------------------------------------------------------
 
+/** Clearance from the widget edge past the corner brackets (10dp inset + 14dp arm). */
+private const val CORNER = 26f
+
 private fun labelSize(c: FaceCanvas) = (min(c.width, c.height) * 0.075f).coerceIn(9f, 14f)
 
 /** "MON" over "27 OCT" in mono. Returns the bottom y. */
@@ -113,17 +116,21 @@ object Painters {
     /** 05 · Circular Progress: minute arc in red, hour arc in ink, on a ghost track. */
     val circularProgress = FacePainter { c, f ->
         val size = labelSize(c)
-        val r = min(c.width, c.height) / 2 - 18
-        val cx = c.width / 2 - size * 0.8f
+        // The ring takes what's left beside the date column, so the date never sits on it.
+        val dateW = maxOf(c.measure(f.day, c.fonts.mono, size), c.measure(f.now.dayOfMonth.toString(), c.fonts.mono, size))
+        val outer = min(c.width - 14 - CORNER - dateW - 8, c.height - 28) / 2
+        val stroke = outer * 0.085f
+        val r = outer - stroke / 2
+        val cx = 14 + outer
         val cy = c.height / 2
-        val stroke = r * 0.09f
         c.ring(Role.GHOST, cx, cy, r, stroke)
         c.arc(Role.ACCENT, cx, cy, r, 0f, f.minuteFraction * 360f, stroke)
         val hourDeg = f.hourFraction * 360f
         c.arc(Role.TEXT, cx, cy, r, hourDeg - 50f, 50f, stroke)
-        val right = c.width - 12
-        c.text(Role.DIM, f.day, c.fonts.mono, size, right, c.height - 14 - size * 1.4f, Align.END)
-        c.text(Role.TEXT, f.now.dayOfMonth.toString(), c.fonts.mono, size, right, c.height - 14, Align.END)
+        val right = c.width - CORNER
+        val bottom = c.height - CORNER
+        c.text(Role.DIM, f.day, c.fonts.mono, size, right, bottom - size * 1.4f, Align.END)
+        c.text(Role.TEXT, f.now.dayOfMonth.toString(), c.fonts.mono, size, right, bottom, Align.END)
         Hands(cx, cy, (r - stroke) * 2 * 0.95f)
     }
 

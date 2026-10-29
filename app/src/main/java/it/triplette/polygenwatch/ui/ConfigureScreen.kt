@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +39,8 @@ import it.triplette.polygenwatch.ui.components.sansStyle
 import it.triplette.polygenwatch.ui.theme.Pw
 import it.triplette.polygenwatch.widget.ClockFace
 import it.triplette.polygenwatch.widget.LiveData
+
+private val WALLPAPER_STAND_IN = Color(0xFF6E737B)
 
 @Composable
 fun ConfigureScreen(
@@ -74,6 +77,8 @@ fun ConfigureScreen(
                 modifier = Modifier.brackets(c.textGhost, inset = (-6).dp),
                 height = previewHeightDp.dp,
                 maxWidth = previewWidthDp.dp,
+                // A clear widget sits on the wallpaper; preview it on a neutral mid-grey stand-in.
+                backdrop = if (config.solidBackground) null else WALLPAPER_STAND_IN,
             )
 
             Spacer(Modifier.height(28.dp))
