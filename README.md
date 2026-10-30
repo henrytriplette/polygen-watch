@@ -97,7 +97,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 CI (`.github/workflows/android.yml`) runs the same on every push, builds a minified release, and
-uploads the APKs, face renders and reports. Release signing reads `keystore.properties` or
+uploads the release APK and face renders (kept 7 days), plus reports when something fails. Release signing reads `keystore.properties` or
 `POLYGEN_*` variables; see [docs/PLAY_STORE.md](docs/PLAY_STORE.md), which also covers the Play
 declarations. Privacy: [PRIVACY.md](PRIVACY.md).
 

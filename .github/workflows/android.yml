@@ -37,15 +37,30 @@ jobs:
           fi
           ./gradlew assembleRelease
 
+      # Artifact storage is a shared account quota: upload only the small release APK and the
+      # face renders, keep them a week, and never fail the build over an upload.
       - uses: actions/upload-artifact@v7
+        continue-on-error: true
         with:
-          name: apks
-          path: app/build/outputs/apk/**/*.apk
+          name: release-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 7
 
       - uses: actions/upload-artifact@v7
         if: always()
+        continue-on-error: true
+        with:
+          name: face-renders
+          path: app/build/face-previews/
+          retention-days: 7
+
+      # Lint and test reports only when something failed, when they're worth the space.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        continue-on-error: true
         with:
           name: reports
           path: |
-            app/build/face-previews/
             app/build/reports/
+            app/build/test-results/
+          retention-days: 7
