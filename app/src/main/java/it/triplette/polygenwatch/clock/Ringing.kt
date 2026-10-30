@@ -9,6 +9,8 @@ data class Ringing(
     val alarmId: Int?,
     val label: String,
     val startedAt: Long,
+    val snoozeMinutes: Int = 10,
+    val challenge: Challenge = Challenge.NONE,
 ) {
     enum class Kind { ALARM, TIMER }
 }

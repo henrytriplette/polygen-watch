@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+
+// Release signing comes from keystore.properties (git-ignored) or POLYGEN_* environment
+// variables (CI secrets). Without either, the release build is left unsigned.
+val signingProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = signingProps.getProperty(key) ?: System.getenv(env)
+val releaseKeystore = signingValue("storeFile", "POLYGEN_KEYSTORE")
 
 android {
     namespace = "it.triplette.polygenwatch"
@@ -15,8 +26,20 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystore)
+                storePassword = signingValue("storePassword", "POLYGEN_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "POLYGEN_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "POLYGEN_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

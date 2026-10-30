@@ -17,27 +17,31 @@ class TimerTileService : TileService() {
 
     override fun onStartListening() = render()
 
+    /** Acts on the primary timer: pause the soonest running one, resume a paused one, or start again. */
     override fun onClick() {
-        val state = TimerController.state(this).value ?: TimerState()
+        val timers = TimerController.state(this).value ?: Timers()
+        val primary = timers.primary
         when {
-            state.running -> TimerController.pause(this)
-            !state.idle -> TimerController.resume(this)
-            else -> TimerController.start(this, state.duration.takeIf { it > 0 } ?: DEFAULT_MS)
+            primary == null -> TimerController.start(this, timers.lastDuration.takeIf { it > 0 } ?: DEFAULT_MS)
+            primary.running -> TimerController.pause(this, primary.id)
+            else -> TimerController.resume(this, primary.id)
         }
         render()
     }
 
     private fun render() {
         val tile = qsTile ?: return
-        val state = TimerController.state(this).value ?: TimerState()
-        val left = state.remainingAt(SystemClock.elapsedRealtime())
-        tile.label = getString(R.string.tile_timer)
+        val timers = TimerController.state(this).value ?: Timers()
+        val primary = timers.primary
+        val left = primary?.remainingAt(SystemClock.elapsedRealtime()) ?: 0
+        val more = (timers.timers.size - 1).takeIf { it > 0 }?.let { " +$it" }.orEmpty()
+        tile.label = primary?.label?.ifBlank { null } ?: getString(R.string.tile_timer)
         tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_timer)
-        tile.state = if (state.running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.state = if (primary?.running == true) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.subtitle = when {
-            state.running -> getString(R.string.tile_left, formatTimer(left))
-            !state.idle -> getString(R.string.tile_paused, formatTimer(left))
-            else -> getString(R.string.tile_start, formatTimer(state.duration.takeIf { it > 0 } ?: DEFAULT_MS))
+            primary == null -> getString(R.string.tile_start, formatTimer(timers.lastDuration.takeIf { it > 0 } ?: DEFAULT_MS))
+            primary.running -> getString(R.string.tile_left, formatTimer(left)) + more
+            else -> getString(R.string.tile_paused, formatTimer(left)) + more
         }
         tile.updateTile()
     }

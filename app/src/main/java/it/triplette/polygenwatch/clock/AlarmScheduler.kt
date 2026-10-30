@@ -28,7 +28,8 @@ object AlarmScheduler {
     }
 
     fun snooze(context: Context, alarmId: Int, now: Long = System.currentTimeMillis()) {
-        val at = now + SNOOZE_MINUTES * 60_000
+        val minutes = AlarmRepository.get(context, alarmId)?.snoozeMinutes?.toLong() ?: SNOOZE_MINUTES
+        val at = now + minutes * 60_000
         setClock(context, at, fire(context, alarmId, snooze = true), alarmId)
         AlarmRepository.setSnooze(context, alarmId, at)
     }

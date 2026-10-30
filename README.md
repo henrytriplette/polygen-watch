@@ -1,5 +1,7 @@
 # polygen·watch
 
+[![Android](https://github.com/henrytriplette/polygen-watch/actions/workflows/android.yml/badge.svg)](https://github.com/henrytriplette/polygen-watch/actions/workflows/android.yml)
+
 An Android clock app (alarms, world clock, timer, stopwatch) with home-screen clock widgets
 inspired by the Nothing OS 5.0 clock faces, set in the
 [triplet·design / antigrav-style](https://github.com/henrytriplette/antigrav-style) language:
@@ -24,10 +26,13 @@ Doto dot-matrix numerals and corner brackets.
 | **Rail** | Hours and minutes as filling rails | weather |
 | **Orbital** | Hour as a planet, minute as a red moon | none |
 | **Pixel** | Square-dot read-out, date and weather | weather |
+| **Dual Time** | Here and a second city, with the offset and day | none |
 
-Each face is resizable and redraws its layout for the exact size the launcher reports. Long-press
-a placed widget → reconfigure to set its theme (system / light / dark), background (solid / clear),
-hour format and whether the accent is red or ink.
+Each face is resizable and redraws for the exact size the launcher reports, portrait and
+landscape. Long-press a placed widget → reconfigure to set its theme (system / light / dark),
+background (solid / clear), hour format and accent (red, ink, or taken from the wallpaper), plus
+per-face options: the analog second hand, Modular's info tile (weather / alarm / event) and Dual
+Time's second city.
 
 ## How it works
 
@@ -54,20 +59,47 @@ hour format and whether the accent is red or ink.
 
 ## Clock
 
-Tabs: **Alarm** (repeat days, label, sound, vibrate, 10-minute snooze, full-screen ring over the
-lock screen), **World** (saved cities with offsets), **Timer** (keypad, presets, dot ring,
-notification countdown), **Watch** (stopwatch with laps) and **Faces** (widget gallery and
-settings). Alarms use `setAlarmClock`; ringing runs in a media-playback foreground service.
+- **Alarm:** repeat days, label, sound, vibration that ramps up with the sound, snooze length,
+  skip next, and an optional challenge to dismiss (a sum or 20 shakes). A quiet heads-up 30
+  minutes before offers "Dismiss now". Rings full-screen over the lock screen.
+- **World:** saved cities with offsets and day.
+- **Timer:** any number of named timers, keypad entry, presets you can add and remove.
+- **Watch:** stopwatch with laps and a live notification.
+- **Faces:** the widget gallery and settings.
+
+Assistants and other apps can set alarms and timers through the standard `AlarmClock` intents.
+Quick Settings tiles control the timer and stopwatch.
+
+## Stand-by
+
+A full-screen face for the nightstand, from the Faces tab, the launcher icon's long-press menu,
+or Android's screen saver while charging. A dim red night look switches on late at night or in a
+dark room, the face drifts a few dp every minute against OLED burn-in, and an optional wind-down
+reminder arrives before your sleep window for the next alarm.
+
+## Xiaomi / HyperOS
+
+HyperOS adds its own permissions on top of Android's. Until **App info → Other permissions →
+Show on lock screen** and **Display pop-up windows while running in the background** are on,
+alarms ring only as a notification instead of the full-screen ring screen; the Alarm tab shows a
+card that opens App info. Turning off **Pause app activity if unused** and setting battery use to
+**No restrictions** keeps alarms reliable. HyperOS also replaces app fonts inside widgets: keep
+Faces → Digits on *Drawn* for the dot-matrix look on the layout faces.
 
 ## Build
 
-Requirements: Android SDK (platform 36) and a JDK 17+. The project uses Android Studio's bundled
-JBR (`gradle.properties` → `org.gradle.java.home`); edit that line if yours lives elsewhere.
+Requirements: Android SDK (platform 37) and a JDK 17+ in `JAVA_HOME` (Android Studio's bundled
+JBR works).
 
 ```sh
-./gradlew assembleDebug testDebugUnitTest   # also renders app/build/face-previews/faces-{dark,light}.png
+./gradlew assembleDebug testDebugUnitTest lintDebug   # also renders app/build/face-previews/*.png
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+CI (`.github/workflows/android.yml`) runs the same on every push, builds a minified release, and
+uploads the APKs, face renders and reports. Release signing reads `keystore.properties` or
+`POLYGEN_*` variables; see [docs/PLAY_STORE.md](docs/PLAY_STORE.md), which also covers the Play
+declarations. Privacy: [PRIVACY.md](PRIVACY.md).
 
 minSdk 31 (Android 12): the faces rely on API 31 widget features (exact-size layouts, runtime
 layout sizing, day/night colour pairs, live previews in the picker).

@@ -39,13 +39,16 @@ class RingService : Service() {
                 // the alarm was deleted in the meantime: ring it with defaults.
                 val alarm = AlarmRepository.get(this, intent.getIntExtra(EXTRA_ALARM_ID, -1))
                 ring(
-                    Ringing(Ringing.Kind.ALARM, alarm?.id, alarm?.label.orEmpty(), System.currentTimeMillis()),
+                    Ringing(
+                        Ringing.Kind.ALARM, alarm?.id, alarm?.label.orEmpty(), System.currentTimeMillis(),
+                        snoozeMinutes = alarm?.snoozeMinutes ?: 10, challenge = alarm?.challenge ?: Challenge.NONE,
+                    ),
                     sound = alarm?.sound, vibrate = alarm?.vibrate ?: true,
                 )
             }
 
             ACTION_TIMER -> ring(
-                Ringing(Ringing.Kind.TIMER, null, getString(R.string.timer_done), System.currentTimeMillis()),
+                Ringing(Ringing.Kind.TIMER, null, intent.getStringExtra(EXTRA_LABEL).orEmpty(), System.currentTimeMillis()),
                 sound = null, vibrate = true,
             )
 
@@ -55,7 +58,7 @@ class RingService : Service() {
             }
 
             ACTION_ADD_MINUTE -> {
-                TimerController.start(this, 60_000)
+                TimerController.start(this, 60_000, RingState.current.value?.label.orEmpty())
                 stop()
             }
 
@@ -103,7 +106,7 @@ class RingService : Service() {
         return NotificationCompat.Builder(this, Notifications.CHANNEL_RINGING)
             .setSmallIcon(R.drawable.ic_stat_clock)
             .setContentTitle(title)
-            .setContentText(getString(R.string.app_name))
+            .setContentText(if (!alarm && ringing.label.isNotBlank()) ringing.label else getString(R.string.app_name))
             .setCategory(if (alarm) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
@@ -112,7 +115,10 @@ class RingService : Service() {
             .apply {
                 if (alarm) addAction(0, getString(R.string.action_snooze), action(ACTION_SNOOZE))
                 else addAction(0, getString(R.string.action_add_minute), action(ACTION_ADD_MINUTE))
-                addAction(0, getString(if (alarm) R.string.action_dismiss else R.string.action_stop), action(ACTION_DISMISS))
+                // A challenge is solved on the ring screen; the shade only offers snooze then.
+                if (ringing.challenge == Challenge.NONE) {
+                    addAction(0, getString(if (alarm) R.string.action_dismiss else R.string.action_stop), action(ACTION_DISMISS))
+                }
             }
             .build()
     }
@@ -158,7 +164,7 @@ class RingService : Service() {
     private fun vibrate() {
         val vibrator = getSystemService(VibratorManager::class.java).defaultVibrator
         vibrator.vibrate(
-            VibrationEffect.createWaveform(longArrayOf(0, 700, 500), 0),
+            VibrationRamp.effect(vibrator.hasAmplitudeControl()),
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
         )
     }
@@ -203,6 +209,7 @@ class RingService : Service() {
         const val ACTION_DISMISS = "it.triplette.polygenwatch.DISMISS"
         const val ACTION_ADD_MINUTE = "it.triplette.polygenwatch.ADD_MINUTE"
         private const val EXTRA_ALARM_ID = "alarm_id"
+        private const val EXTRA_LABEL = "label"
 
         private const val TIMEOUT_MS = 10 * 60_000L
         private const val RAMP_START = 0.15f
@@ -212,7 +219,8 @@ class RingService : Service() {
         fun alarmIntent(context: Context, alarmId: Int) =
             Intent(context, RingService::class.java).setAction(ACTION_ALARM).putExtra(EXTRA_ALARM_ID, alarmId)
 
-        fun timerIntent(context: Context) = Intent(context, RingService::class.java).setAction(ACTION_TIMER)
+        fun timerIntent(context: Context, label: String) =
+            Intent(context, RingService::class.java).setAction(ACTION_TIMER).putExtra(EXTRA_LABEL, label)
 
         /** From the ring screen (a foreground activity), so a plain startService is allowed. */
         fun send(context: Context, action: String) {

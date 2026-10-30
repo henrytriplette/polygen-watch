@@ -49,10 +49,19 @@ class FacePreviewRenderTest {
     fun renderContactSheets() {
         val out = File("build/face-previews").apply { mkdirs() }
         listOf("dark" to Palettes.Dark, "light" to Palettes.Light).forEach { (name, palette) ->
-            val sheet = sheet(palette)
+            val sheet = sheet(palette, SIZE_DP)
             File(out, "faces-$name.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         assertTrue(File(out, "faces-dark.png").length() > 0)
+    }
+
+    /** HyperOS gives 2x2 widgets about 120dp; everything has to survive that too. */
+    @Test
+    fun renderSmallSheet() {
+        val out = File("build/face-previews").apply { mkdirs() }
+        val sheet = sheet(Palettes.Dark, SMALL_DP)
+        File(out, "faces-small.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue(File(out, "faces-small.png").length() > 0)
     }
 
     /** Stand-by's full-screen Dot Matrix, by day and in the night palette. */
@@ -74,9 +83,9 @@ class FacePreviewRenderTest {
         assertTrue(File(out, "standby-night.png").length() > 0)
     }
 
-    private fun sheet(palette: Palette): Bitmap {
+    private fun sheet(palette: Palette, sizeDp: Float): Bitmap {
         val faces = ClockFace.entries.filter { it.painter != null }
-        val tile = (SIZE_DP * SCALE).toInt()
+        val tile = (sizeDp * SCALE).toInt()
         val gap = 24
         val cols = 4
         val rows = (faces.size + cols - 1) / cols
@@ -86,13 +95,12 @@ class FacePreviewRenderTest {
         faces.forEachIndexed { i, face ->
             val x = gap + (i % cols) * (tile + gap)
             val y = gap + (i / cols) * (tile + gap)
-            canvas.drawBitmap(face(face, palette), x.toFloat(), y.toFloat(), null)
+            canvas.drawBitmap(face(face, palette, sizeDp), x.toFloat(), y.toFloat(), null)
         }
         return sheet
     }
 
-    private fun face(face: ClockFace, palette: Palette): Bitmap {
-        val size = SIZE_DP
+    private fun face(face: ClockFace, palette: Palette, size: Float): Bitmap {
         val fc = FaceCanvas(context, size, size, SCALE)
         val input = FaceInput(now, is24 = true, data = if (face.live) data else null, secondZone = ZoneId.of("Asia/Tokyo"))
         val hands = face.painter!!.paint(fc, input)
@@ -136,6 +144,7 @@ class FacePreviewRenderTest {
 
     private companion object {
         const val SIZE_DP = 170f
+        const val SMALL_DP = 120f
         const val SCALE = 2.5f
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.triplette.polygenwatch.clock.Alarm
 import it.triplette.polygenwatch.clock.AlarmMath
+import it.triplette.polygenwatch.clock.Challenge
 import it.triplette.polygenwatch.ui.components.AccentRule
 import it.triplette.polygenwatch.ui.components.Caption
 import it.triplette.polygenwatch.ui.components.DayChip
@@ -49,7 +50,12 @@ import it.triplette.polygenwatch.ui.theme.PwShapes
 import java.time.Instant
 import java.time.ZoneId
 
-data class AlarmPermissions(val notifications: Boolean, val fullScreen: Boolean)
+data class AlarmPermissions(
+    val notifications: Boolean,
+    val fullScreen: Boolean,
+    /** Xiaomi/HyperOS: its own lock-screen and pop-up permissions still need a visit. */
+    val xiaomiSetup: Boolean = false,
+)
 
 @Composable
 fun AlarmsScreen(
@@ -64,6 +70,7 @@ fun AlarmsScreen(
     onPickSound: (current: String?, done: (String?) -> Unit) -> Unit,
     onGrantNotifications: () -> Unit,
     onGrantFullScreen: () -> Unit,
+    onOpenXiaomiPermissions: () -> Unit,
     onSave: (Alarm) -> Unit,
     onDelete: (Int) -> Unit,
 ) {
@@ -107,6 +114,13 @@ fun AlarmsScreen(
             Warning("Notifications are off", "Alarms still sound, but the ring screen can't appear.", "Allow", onGrantNotifications)
         } else if (!permissions.fullScreen) {
             Warning("Full-screen alarms are off", "Alarms only show as a notification.", "Open", onGrantFullScreen)
+        } else if (permissions.xiaomiSetup) {
+            Warning(
+                "One more step on HyperOS",
+                "In Other permissions, allow \"Show on lock screen\" and \"Display pop-up windows while running in the background\", or alarms only ring as a notification.",
+                "Open",
+                onOpenXiaomiPermissions,
+            )
         }
 
         if (alarms.isEmpty()) {
@@ -335,6 +349,20 @@ private fun AlarmEditor(
         }
         SettingRow("Sound", soundName(alarm.sound)) {
             PillButton("Change", onPickSound)
+        }
+        SettingRow("Snooze", "Minutes per snooze") {
+            Segmented(
+                listOf(5 to "5", 10 to "10", 15 to "15", 20 to "20"),
+                alarm.snoozeMinutes,
+                { onChange(alarm.copy(snoozeMinutes = it)) },
+            )
+        }
+        SettingRow("To dismiss", "For heavy sleepers") {
+            Segmented(
+                listOf(Challenge.NONE to "Tap", Challenge.MATH to "Math", Challenge.SHAKE to "Shake"),
+                alarm.challenge,
+                { onChange(alarm.copy(challenge = it)) },
+            )
         }
 
         Spacer(Modifier.height(22.dp))

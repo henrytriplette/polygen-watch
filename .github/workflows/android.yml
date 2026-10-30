@@ -1,0 +1,51 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # Build, unit tests (including the Robolectric face renders) and lint.
+      - run: ./gradlew assembleDebug testDebugUnitTest lintDebug
+
+      # Release build checks R8/minification; it's signed only when the secrets are set.
+      - name: Release build
+        env:
+          POLYGEN_KEYSTORE_BASE64: ${{ secrets.POLYGEN_KEYSTORE_BASE64 }}
+          POLYGEN_KEYSTORE_PASSWORD: ${{ secrets.POLYGEN_KEYSTORE_PASSWORD }}
+          POLYGEN_KEY_ALIAS: ${{ secrets.POLYGEN_KEY_ALIAS }}
+          POLYGEN_KEY_PASSWORD: ${{ secrets.POLYGEN_KEY_PASSWORD }}
+        run: |
+          if [ -n "$POLYGEN_KEYSTORE_BASE64" ]; then
+            echo "$POLYGEN_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export POLYGEN_KEYSTORE="$RUNNER_TEMP/release.jks"
+          fi
+          ./gradlew assembleRelease
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apks
+          path: app/build/outputs/apk/**/*.apk
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports
+          path: |
+            app/build/face-previews/
+            app/build/reports/

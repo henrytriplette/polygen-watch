@@ -56,6 +56,7 @@
     <string name="timer_done">Time\'s up</string>
     <string name="timer_running">Timer running</string>
     <string name="timer_paused">Timer paused</string>
+    <string name="timer_paused_at">Paused · %1$s</string>
     <string name="action_snooze">Snooze</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="action_stop">Stop</string>

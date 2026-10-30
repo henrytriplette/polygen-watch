@@ -32,7 +32,7 @@ import it.triplette.polygenwatch.clock.Stopwatch
 import it.triplette.polygenwatch.clock.StopwatchTileService
 import it.triplette.polygenwatch.clock.StopwatchState
 import it.triplette.polygenwatch.clock.TimerController
-import it.triplette.polygenwatch.clock.TimerState
+import it.triplette.polygenwatch.clock.Timers
 import it.triplette.polygenwatch.clock.WorldClocks
 import it.triplette.polygenwatch.data.CalendarRepository
 import it.triplette.polygenwatch.data.WeatherRepository
@@ -147,6 +147,7 @@ class MainActivity : ComponentActivity() {
                             onPickSound = ::pickSound,
                             onGrantNotifications = ::requestNotifications,
                             onGrantFullScreen = ::openFullScreenSettings,
+                            onOpenXiaomiPermissions = ::openXiaomiPermissions,
                             onSave = { alarm ->
                                 AlarmRepository.save(this, alarm)
                                 if (!permissions.notifications) requestNotifications()
@@ -166,14 +167,17 @@ class MainActivity : ComponentActivity() {
                         )
 
                         Tab.TIMER -> TimerScreen(
-                            state = timer ?: TimerState(),
-                            onStart = { duration ->
-                                TimerController.start(this, duration)
+                            state = timer ?: Timers(),
+                            onStart = { duration, label ->
+                                TimerController.start(this, duration, label)
                                 if (!permissions.notifications) requestNotifications()
                             },
-                            onPause = { TimerController.pause(this) },
-                            onResume = { TimerController.resume(this) },
-                            onCancel = { TimerController.cancel(this) },
+                            onPause = { TimerController.pause(this, it) },
+                            onResume = { TimerController.resume(this, it) },
+                            onCancel = { TimerController.cancel(this, it) },
+                            onAddMinute = { TimerController.addMinute(this, it) },
+                            onAddPreset = { TimerController.addPreset(this, it) },
+                            onRemovePreset = { TimerController.removePreset(this, it) },
                         )
 
                         Tab.STOPWATCH -> StopwatchScreen(
@@ -318,7 +322,9 @@ class MainActivity : ComponentActivity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         val fullScreen = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
             getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
-        permissions = AlarmPermissions(notifications, fullScreen)
+        val xiaomi = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true) &&
+            !getPreferences(MODE_PRIVATE).getBoolean(KEY_XIAOMI_DONE, false)
+        permissions = AlarmPermissions(notifications, fullScreen, xiaomi)
     }
 
     private fun requestNotifications() {
@@ -341,6 +347,17 @@ class MainActivity : ComponentActivity() {
     private fun openScreensaverSettings() {
         val opened = runCatching { startActivity(Intent(Settings.ACTION_DREAM_SETTINGS)) }.isSuccess
         if (!opened) refresh(notice = "This phone has no screen saver setting. Use Start stand-by instead.")
+    }
+
+    /**
+     * HyperOS keeps "Show on lock screen" and background pop-ups under App info → Other
+     * permissions. (Its own permission editor closes itself when another app opens it.) Opening
+     * the page counts as done: the app can't read those switches back.
+     */
+    private fun openXiaomiPermissions() {
+        getPreferences(MODE_PRIVATE).edit { putBoolean(KEY_XIAOMI_DONE, true) }
+        openAppSettings()
+        refreshPermissions()
     }
 
     private fun openAppSettings() {
@@ -370,5 +387,6 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_NEW_ALARM = "new_alarm"
         private const val KEY_TAB = "last_tab"
         private const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
+        private const val KEY_XIAOMI_DONE = "xiaomi_permissions_opened"
     }
 }

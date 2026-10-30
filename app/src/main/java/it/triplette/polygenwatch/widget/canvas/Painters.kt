@@ -60,6 +60,9 @@ fun interface FacePainter {
 /** Clearance from the widget edge past the corner brackets (10dp inset + 14dp arm). */
 private const val CORNER = 26f
 
+/** Smallest label worth drawing; below it a face drops detail instead. */
+private const val MIN_LABEL = 8.5f
+
 private fun labelSize(c: FaceCanvas) = (min(c.width, c.height) * 0.075f).coerceIn(9f, 14f)
 
 /** "MON" over "27 OCT" in mono. Returns the bottom y. */
@@ -379,9 +382,18 @@ object Painters {
         val divider = 14 + colW + 12
         c.line(Role.GHOST, divider, 16f, divider, h - 16, 1.2f)
         val tx = divider + 12
-        val label = min(labelSize(c), c.fit(f.date, c.fonts.mono, w - tx - 10, 14f, 0.08f))
-        dateStack(c, f, tx, 18f, label)
-        weatherInline(c, f, tx, h - 18, label)
+        val room = w - tx - 8
+        val full = min(labelSize(c), c.fit(f.date, c.fonts.mono, room, 14f, 0.08f))
+        if (full >= MIN_LABEL) {
+            dateStack(c, f, tx, 18f, full)
+            weatherInline(c, f, tx, h - 18, full)
+        } else {
+            // Narrow: day over day-of-month, and the temperature alone.
+            val label = min(labelSize(c), c.fit(f.day, c.fonts.mono, room, 14f, 0.08f)).coerceAtLeast(MIN_LABEL)
+            c.text(Role.DIM, f.day, c.fonts.mono, label, tx, 18f + label, tracking = 0.08f)
+            c.text(Role.TEXT, f.now.dayOfMonth.toString(), c.fonts.mono, label, tx, 18f + label * 2.4f, tracking = 0.08f)
+            f.temperature?.let { c.text(Role.TEXT, it, c.fonts.mono, label, tx, h - 18) }
+        }
         null
     }
 
@@ -417,11 +429,16 @@ object Painters {
         val tileBottom = h - pad - barH - gap
         val half = (w - pad * 2 - gap) / 2
 
-        // Time.
+        // Time, with the date beside it when there's room (small cells drop it).
         c.outline(Role.GHOST, pad, pad, w - pad, pad + timeH, radius, stroke)
-        val timeSize = c.fit(f.time, c.fonts.grotesk, half * 1.15f, timeH * 0.6f)
-        c.text(Role.TEXT, f.time, c.fonts.grotesk, timeSize, pad + 12, pad + timeH / 2 + timeSize * 0.35f)
-        c.text(Role.TEXT, f.dayDate, c.fonts.mono, label, w - pad - 12, pad + timeH / 2 + label * 0.35f, Align.END)
+        val inset = min(12f, w * 0.06f)
+        val tileW = w - pad * 2 - inset * 2
+        val dateW = c.measure(f.dayDate, c.fonts.mono, label)
+        val withDate = c.fit(f.time, c.fonts.grotesk, tileW - dateW - 6, timeH * 0.6f)
+        val showDate = withDate >= timeH * 0.38f
+        val timeSize = if (showDate) withDate else c.fit(f.time, c.fonts.grotesk, tileW, timeH * 0.6f)
+        c.text(Role.TEXT, f.time, c.fonts.grotesk, timeSize, pad + inset, pad + timeH / 2 + timeSize * 0.35f)
+        if (showDate) c.text(Role.TEXT, f.dayDate, c.fonts.mono, label, w - pad - inset, pad + timeH / 2 + label * 0.35f, Align.END)
 
         // Info tile: weather (or the next alarm without a reading), the next alarm, or the next event.
         val l = pad
@@ -445,23 +462,35 @@ object Painters {
             c.text(Role.DIM, c.ellipsize(whenText, c.fonts.mono, small, half - 22), c.fonts.mono, small, l + 12, tileBottom - 10)
         } else if (f.info == InfoSlot.WEATHER && sky != null && f.temperature != null) {
             val small = label * 0.8f
-            val temp = label * 1.3f
-            val iconSize = (tileH - 20 - temp - small * 1.6f).coerceIn(12f, half * 0.3f)
-            c.icon(Role.TEXT, sky.icon, l + 10, tileTop + 10, iconSize)
-            c.text(Role.TEXT, f.temperature, c.fonts.mono, temp, l + 12, tileBottom - 10 - small * 1.5f)
-            c.text(Role.DIM, sky.label, c.fonts.mono, min(small, c.fit(sky.label, c.fonts.mono, half - 20, small)), l + 12, tileBottom - 10)
+            val tilePad = min(10f, half * 0.1f)
+            val temp = c.fit(f.temperature, c.fonts.mono, half - tilePad * 2, label * 1.3f)
+            // Room for icon, temperature and condition stacked? Otherwise icon and temperature share a line.
+            val stacked = tileH - tilePad * 2 - temp - small * 1.6f >= 14f
+            if (stacked) {
+                val iconSize = (tileH - tilePad * 2 - temp - small * 1.6f).coerceIn(12f, half * 0.3f)
+                c.icon(Role.TEXT, sky.icon, l + tilePad, tileTop + tilePad, iconSize)
+                c.text(Role.TEXT, f.temperature, c.fonts.mono, temp, l + tilePad, tileBottom - tilePad - small * 1.5f)
+                c.text(Role.DIM, sky.label, c.fonts.mono, min(small, c.fit(sky.label, c.fonts.mono, half - tilePad * 2, small)), l + tilePad, tileBottom - tilePad)
+            } else {
+                val iconSize = min(tileH * 0.45f, half * 0.35f)
+                c.icon(Role.TEXT, sky.icon, l + tilePad, tileTop + (tileH - iconSize) / 2, iconSize)
+                val t = c.fit(f.temperature, c.fonts.mono, half - tilePad * 3 - iconSize, label * 1.3f)
+                c.text(Role.TEXT, f.temperature, c.fonts.mono, t, l + tilePad * 2 + iconSize, tileTop + tileH / 2 + t * 0.35f)
+            }
         } else {
-            c.text(Role.DIM, "ALARM", c.fonts.mono, label * 0.85f, l + 12, tileTop + 10 + label, tracking = 0.12f)
+            val tilePad = min(10f, half * 0.1f)
+            c.text(Role.DIM, "ALARM", c.fonts.mono, label * 0.85f, l + tilePad, tileTop + tilePad + label * 0.85f, tracking = 0.12f)
             val next = f.data?.nextAlarm?.let {
                 TimeText.hm(Instant.ofEpochMilli(it).atZone(f.now.zone), f.is24).first
             } ?: "--:--"
-            c.text(Role.TEXT, next, c.fonts.mono, label * 1.3f, l + 12, tileBottom - 12)
+            val size = c.fit(next, c.fonts.mono, half - tilePad * 2, label * 1.3f)
+            c.text(Role.TEXT, next, c.fonts.mono, size, l + tilePad, tileBottom - tilePad)
         }
 
         // Battery ring.
         val r0 = l + half + gap
         c.outline(Role.GHOST, r0, tileTop, w - pad, tileBottom, radius, stroke)
-        val ringR = min(half, tileH) / 2 - 12
+        val ringR = min(half, tileH) / 2 - min(12f, half * 0.12f)
         val rcx = r0 + half / 2
         val rcy = tileTop + tileH / 2
         val battery = f.data?.battery
@@ -469,7 +498,9 @@ object Painters {
         c.ring(Role.GHOST, rcx, rcy, ringR, 3f)
         val low = battery != null && !battery.charging && percent <= 15
         c.arc(if (low || battery?.charging == true) Role.ACCENT else Role.TEXT, rcx, rcy, ringR, 0f, percent * 3.6f, 3f)
-        c.text(Role.TEXT, if (battery != null) "$percent%" else "--", c.fonts.mono, label, rcx, rcy + label * 0.35f, Align.CENTER)
+        val pct = if (battery != null) "$percent%" else "--"
+        val pctSize = c.fit("100%", c.fonts.mono, ringR * 1.3f, label)
+        c.text(Role.TEXT, pct, c.fonts.mono, pctSize, rcx, rcy + pctSize * 0.35f, Align.CENTER)
 
         // Day bar: one tick per hour.
         val barTop = h - pad - barH

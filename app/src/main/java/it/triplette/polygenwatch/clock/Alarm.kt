@@ -21,6 +21,8 @@ data class Alarm(
     val sound: String? = null,
     /** One occurrence (epoch millis) of a repeating alarm to pass over; stale once it's gone by. */
     val skipped: Long? = null,
+    val snoozeMinutes: Int = 10,
+    val challenge: Challenge = Challenge.NONE,
 ) {
     val repeating: Boolean get() = days.isNotEmpty()
 }
@@ -71,7 +73,9 @@ object AlarmJson {
                     .put("enabled", a.enabled)
                     .put("vibrate", a.vibrate)
                     .put("sound", a.sound ?: JSONObject.NULL)
-                    .put("skipped", a.skipped ?: JSONObject.NULL),
+                    .put("skipped", a.skipped ?: JSONObject.NULL)
+                    .put("snooze", a.snoozeMinutes)
+                    .put("challenge", a.challenge.name),
             )
         }
     }.toString()
@@ -92,6 +96,8 @@ object AlarmJson {
                 vibrate = o.optBoolean("vibrate", true),
                 sound = if (o.isNull("sound")) null else o.optString("sound"),
                 skipped = if (o.isNull("skipped")) null else o.optLong("skipped"),
+                snoozeMinutes = o.optInt("snooze", 10),
+                challenge = Challenge.entries.firstOrNull { it.name == o.optString("challenge") } ?: Challenge.NONE,
             )
         }
     }

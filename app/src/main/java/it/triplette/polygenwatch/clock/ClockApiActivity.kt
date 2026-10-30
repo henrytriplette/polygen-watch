@@ -34,11 +34,16 @@ class ClockApiActivity : Activity() {
             AlarmClock.ACTION_SHOW_TIMERS -> open(Tab.TIMER)
             AlarmClock.ACTION_SNOOZE_ALARM ->
                 if (ringing?.kind == Ringing.Kind.ALARM) RingService.send(this, RingService.ACTION_SNOOZE) else open(Tab.ALARM)
-            AlarmClock.ACTION_DISMISS_ALARM ->
-                if (ringing?.kind == Ringing.Kind.ALARM) RingService.send(this, RingService.ACTION_DISMISS) else open(Tab.ALARM)
+            AlarmClock.ACTION_DISMISS_ALARM -> when {
+                ringing?.kind != Ringing.Kind.ALARM -> open(Tab.ALARM)
+                // An alarm with a challenge can only be dismissed by solving it.
+                ringing.challenge != Challenge.NONE ->
+                    startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                else -> RingService.send(this, RingService.ACTION_DISMISS)
+            }
             AlarmClock.ACTION_DISMISS_TIMER ->
                 if (ringing?.kind == Ringing.Kind.TIMER) RingService.send(this, RingService.ACTION_DISMISS)
-                else TimerController.cancel(this)
+                else TimerController.state(this).value?.primary?.let { TimerController.cancel(this, it.id) }
         }
         finish()
     }
@@ -77,7 +82,7 @@ class ClockApiActivity : Activity() {
             open(Tab.TIMER)
             return
         }
-        TimerController.start(this, seconds * 1000L)
+        TimerController.start(this, seconds * 1000L, intent.getStringExtra(AlarmClock.EXTRA_MESSAGE).orEmpty())
         toast(getString(R.string.api_timer_set, formatTimer(seconds * 1000L)))
         if (!skipUi) open(Tab.TIMER)
     }
