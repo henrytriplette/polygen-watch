@@ -32,7 +32,11 @@ object WidgetPreviews {
             val settings = SettingsStore(app).app()
             val data = WidgetUpdater.loadLiveData(app)
             for (face in pending) {
-                val size = if (face.square) SizeF(170f, 170f) else SizeF(300f, 150f)
+                val size = when {
+                    face.large -> SizeF(320f, 320f)
+                    face.square -> SizeF(170f, 170f)
+                    else -> SizeF(300f, 150f)
+                }
                 val views = renderer.build(face, WidgetConfig(), settings, size, if (face.live) data else null)
                 val ok = runCatching {
                     manager.setWidgetPreview(face.component(app), AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, views)

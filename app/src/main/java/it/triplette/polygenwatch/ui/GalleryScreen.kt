@@ -115,7 +115,8 @@ fun GalleryScreen(
                     installed = state.installed[face] ?: 0,
                     preview = {
                         val data = if (face.live) state.live else null
-                        if (face.square) WidgetPreview(face, previewConfig, state.settings, data, height = 190.dp, maxWidth = 190.dp)
+                        if (face.large) WidgetPreview(face, previewConfig, state.settings, data, height = 300.dp, maxWidth = 300.dp)
+                        else if (face.square) WidgetPreview(face, previewConfig, state.settings, data, height = 190.dp, maxWidth = 190.dp)
                         else WidgetPreview(face, previewConfig, state.settings, data)
                     },
                     onPin = { onPin(face) },
@@ -211,7 +212,13 @@ private fun FaceCard(
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton("Add to home", onPin, primary = true, key = "+")
-                Kicker(if (face.square) "2×2 · resizable" else "4×2 · resizable")
+                Kicker(
+                    when {
+                        face.large -> "4×4 · resizable"
+                        face.square -> "2×2 · resizable"
+                        else -> "4×2 · resizable"
+                    },
+                )
             }
         }
     }

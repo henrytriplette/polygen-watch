@@ -15,6 +15,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.max
 import kotlin.math.min
 
 /** Everything a face needs to paint one minute. */
@@ -118,6 +119,64 @@ private fun dotoTime(c: FaceCanvas, role: Role, colon: Role, hours: String, minu
     return (4 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH) * em
 }
 
+
+/** The widget's second city, else the first saved world-clock city that isn't here, else London. */
+private fun secondZone(c: FaceCanvas, f: FaceInput): ZoneId = f.secondZone
+    ?: WorldClocks.cities(c.context).value?.firstOrNull { it.zoneId != f.now.zone.id }?.let { ZoneId.of(it.zoneId) }
+    ?: ZoneId.of("Europe/London")
+
+/**
+ * "NEW YORK   −5H YDAY PM" between [left] and [right] on baseline [y]: city on the left, offset on
+ * the right. When space is tight the right side sheds AM/PM, then the day, before the city is trimmed.
+ */
+private fun zoneLabel(
+    c: FaceCanvas, f: FaceInput, other: ZoneId, there: ZonedDateTime, thereSuffix: String?,
+    left: Float, right: Float, y: Float, label: Float,
+) {
+    val city = City(other.id).name.uppercase(f.locale)
+    val hours = WorldMath.describe(other, f.now.zone, f.now.toInstant().toEpochMilli()).substringBefore(" · ")
+    val day = when {
+        there.toLocalDate().isAfter(f.now.toLocalDate()) -> "TMRW"
+        there.toLocalDate().isBefore(f.now.toLocalDate()) -> "YDAY"
+        else -> null
+    }
+    val room = right - left - 10
+    val cityMin = c.measure(city.take(7), c.fonts.monoBold, label, 0.14f)
+    val offset = listOf(
+        listOfNotNull(hours, day, thereSuffix),
+        listOfNotNull(hours, day),
+        listOf(hours),
+    ).map { it.joinToString(" ") }
+        .firstOrNull { room - c.measure(it, c.fonts.monoBold, label, 0.14f) >= cityMin } ?: hours
+    val offsetW = c.measure(offset, c.fonts.monoBold, label, 0.14f)
+    c.text(Role.DIM, offset, c.fonts.monoBold, label, right, y, Align.END, tracking = 0.14f)
+    c.text(Role.DIM, c.ellipsize(city, c.fonts.monoBold, label, room - offsetW, 0.14f), c.fonts.monoBold, label, left, y, tracking = 0.14f)
+}
+
+/** "NEXT" over the next event's title and when-line, fitted to the cell. */
+private fun eventCell(c: FaceCanvas, f: FaceInput, left: Float, right: Float, top: Float, bottom: Float, label: Float) {
+    val width = right - left
+    c.text(Role.DIM, "NEXT", c.fonts.monoBold, label, left, top, tracking = 0.14f)
+    val data = f.data
+    val event = data?.event
+    val (title, line) = when {
+        data == null -> "—" to null
+        !data.calendarAccess -> "No calendar" to null
+        event == null -> "No events" to null
+        else -> event.title to EventFormat.whenLine(event, data.now, f.now.zone, f.is24, f.locale)
+    }
+    // Height left between "NEXT" and the when-line caps the title, as well as the width.
+    val tallest = ((bottom - top) - label * 2.1f) / 0.95f
+    val titleSize = minOf(c.fit(title, c.fonts.grotesk, width, label * 1.5f), tallest).coerceAtLeast(label * 0.9f)
+    val titleBase = top + label * 0.5f + titleSize * 0.95f
+    c.text(Role.TEXT, c.ellipsize(title, c.fonts.grotesk, titleSize, width), c.fonts.grotesk, titleSize, left, titleBase)
+    if (line != null) {
+        c.text(if (line.live) Role.ACCENT else Role.DIM, c.ellipsize(line.text, c.fonts.mono, label, width), c.fonts.mono, label, left, bottom)
+    } else if (event == null && data?.calendarAccess == true) {
+        c.text(Role.GHOST, "7 DAYS", c.fonts.mono, label, left, bottom)
+    }
+}
+
 // --- faces -----------------------------------------------------------------------------------
 
 object Painters {
@@ -128,9 +187,7 @@ object Painters {
         val h = c.height
         val label = labelSize(c)
         val local = f.now.zone
-        val other = f.secondZone
-            ?: WorldClocks.cities(c.context).value?.firstOrNull { it.zoneId != local.id }?.let { ZoneId.of(it.zoneId) }
-            ?: ZoneId.of("Europe/London")
+        val other = secondZone(c, f)
         val there = f.now.withZoneSameInstant(other)
         val (thereTime, thereSuffix) = TimeText.hm(there, f.is24)
 
@@ -150,29 +207,120 @@ object Painters {
         c.line(Role.ACCENT, left, y, left + em * 0.45f, y, 2.4f, round = false)
 
         y += label * 2f
-        // City on the left, a short "+8H TMRW PM" on the right. When space is tight the right side
-        // sheds AM/PM, then the day, before the city name gets trimmed.
-        val city = City(other.id).name.uppercase(f.locale)
-        val hours = WorldMath.describe(other, local, f.now.toInstant().toEpochMilli()).substringBefore(" · ")
-        val day = when {
-            there.toLocalDate().isAfter(f.now.toLocalDate()) -> "TMRW"
-            there.toLocalDate().isBefore(f.now.toLocalDate()) -> "YDAY"
-            else -> null
-        }
-        val room = w - left * 2 - 10
-        val cityMin = c.measure(city.take(7), c.fonts.monoBold, label, 0.14f)
-        val offset = listOf(
-            listOfNotNull(hours, day, thereSuffix),
-            listOfNotNull(hours, day),
-            listOf(hours),
-        ).map { it.joinToString(" ") }
-            .firstOrNull { room - c.measure(it, c.fonts.monoBold, label, 0.14f) >= cityMin } ?: hours
-        val offsetW = c.measure(offset, c.fonts.monoBold, label, 0.14f)
-        c.text(Role.DIM, offset, c.fonts.monoBold, label, w - left, y, Align.END, tracking = 0.14f)
-        val cityLabel = c.ellipsize(city, c.fonts.monoBold, label, room - offsetW, 0.14f)
-        c.text(Role.DIM, cityLabel, c.fonts.monoBold, label, left, y, tracking = 0.14f)
+        zoneLabel(c, f, other, there, thereSuffix, left, w - left, y, label)
         y += em * 0.85f
         dotoTime(c, Role.DIM, Role.DIM, thereTime.substringBefore(':'), thereTime.substringAfter(':'), left, y, em)
+        null
+    }
+
+    /**
+     * 15 · Micrographics · Dual (4×4): kicker, local time large, second city beside the next
+     * event, weather / next alarm / battery, and the 24-dot day bar, all on hairlines.
+     */
+    val micrographicsDual = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val label = (min(w, h) * 0.04f).coerceIn(MIN_LABEL, 13f)
+        val pad = (min(w, h) * 0.065f).coerceAtLeast(18f)
+        val left = pad
+        val right = w - pad
+        val gap = label * 0.9f
+        val rowW = 4 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH
+        val other = secondZone(c, f)
+        val there = f.now.withZoneSameInstant(other)
+        val (thereTime, thereSuffix) = TimeText.hm(there, f.is24)
+
+        // Vertical budget: everything but the two read-outs is fixed, the read-outs share the rest.
+        val fixed = pad * 2 + label * 1.4f + gap * 8 + label * 1.4f * 2 + label * 1.8f + label * 1.2f
+        val small = 0.55f
+        val em = min((right - left) / rowW, (h - fixed) / (0.75f + 0.75f * small)).coerceAtLeast(12f)
+        val em2 = min(em * small, ((right - left) / 2 - gap) / rowW)
+        fun rule(y: Float) = c.line(Role.GHOST, left, y, right, y, 1f, round = false, alpha = 150)
+
+        // Centre the block when the width, not the height, limits the read-outs.
+        val contentH = label * 6f + gap * 8 + (em + em2) * 0.75f
+        // Kicker: mark, wordmark (when it fits), date.
+        var y = max(pad, (h - contentH) / 2) + label
+        c.rect(Role.ACCENT, left, y - label * 0.72f, left + label * 0.62f, y - label * 0.1f)
+        val date = "${f.day} · ${f.date}"
+        val dateW = c.measure(date, c.fonts.monoBold, label, 0.16f)
+        c.text(Role.TEXT, date, c.fonts.monoBold, label, right, y, Align.END, tracking = 0.16f)
+        val mark = "POLYGEN·WATCH"
+        if (c.measure(mark, c.fonts.monoBold, label, 0.16f) + label * 1.4f + dateW + label * 2 < right - left) {
+            c.text(Role.DIM, mark, c.fonts.monoBold, label, left + label * 1.1f, y, tracking = 0.16f)
+        }
+        y += gap
+        rule(y)
+
+        // Local time.
+        y += gap + label
+        c.text(Role.DIM, City(f.now.zone.id).name.uppercase(f.locale), c.fonts.monoBold, label, left, y, tracking = 0.14f)
+        f.suffix?.let { c.text(Role.DIM, it, c.fonts.monoBold, label, right, y, Align.END, tracking = 0.14f) }
+        y += em * 0.75f + label * 0.3f
+        dotoTime(c, Role.TEXT, Role.ACCENT, f.hours, f.minutes, left, y, em)
+        y += gap
+        rule(y)
+
+        // Second city | next event.
+        val mid = (left + right) / 2
+        val cellTop = y
+        y += gap + label
+        zoneLabel(c, f, other, there, thereSuffix, left, mid - gap, y, label)
+        dotoTime(c, Role.DIM, Role.DIM, thereTime.substringBefore(':'), thereTime.substringAfter(':'), left, y + em2 * 0.75f + label * 0.3f, em2)
+        val cellBottom = y + em2 * 0.75f + label * 0.3f + gap
+        c.line(Role.GHOST, mid, cellTop + gap * 0.6f, mid, cellBottom - gap * 0.6f, 1f, round = false, alpha = 150)
+        eventCell(c, f, mid + gap, right, y, cellBottom - gap, label)
+        y = cellBottom
+        rule(y)
+
+        // Weather | next alarm | battery (weather drops out without a reading).
+        y += gap + label * 1.2f
+        val stats = buildList {
+            if (f.sky != null && f.temperature != null) add("W")
+            add("A")
+            add("B")
+        }
+        val colW = (right - left) / stats.size
+        stats.forEachIndexed { i, kind ->
+            val x = left + colW * i
+            if (i > 0) c.line(Role.GHOST, x, y - label * 1.3f, x, y + label * 0.4f, 1f, round = false, alpha = 150)
+            val tx = if (i == 0) x else x + gap
+            when (kind) {
+                "W" -> weatherInline(c, f, tx, y, label * 1.1f)
+                "A" -> {
+                    val alarm = f.data?.nextAlarm?.let {
+                        val (t, s) = TimeText.hm(Instant.ofEpochMilli(it).atZone(f.now.zone), f.is24)
+                        t + s?.take(1).orEmpty()
+                    } ?: "--:--"
+                    val lw = c.text(Role.DIM, "ALM", c.fonts.monoBold, label * 0.85f, tx, y, tracking = 0.14f)
+                    c.text(Role.TEXT, alarm, c.fonts.monoBold, label * 1.05f, tx + lw + label * 0.5f, y)
+                }
+                "B" -> {
+                    val battery = f.data?.battery
+                    val low = battery != null && !battery.charging && battery.percent <= 15
+                    val name = if (battery?.charging == true) "CHG" else "BAT"
+                    val lw = c.text(if (battery?.charging == true) Role.ACCENT else Role.DIM, name, c.fonts.monoBold, label * 0.85f, tx, y, tracking = 0.14f)
+                    c.text(if (low) Role.ACCENT else Role.TEXT, battery?.let { "${it.percent}%" } ?: "--", c.fonts.monoBold, label * 1.05f, tx + lw + label * 0.5f, y)
+                }
+            }
+        }
+        y += gap
+        rule(y)
+
+        // Day bar: one dot per hour, red at now.
+        y += gap + label * 0.6f
+        val lw = c.text(Role.DIM, "DAY", c.fonts.monoBold, label * 0.85f, left, y + label * 0.3f, tracking = 0.14f)
+        val start = left + lw + label
+        val step = (right - start) / 24f
+        val r = min(step * 0.32f, label * 0.32f)
+        for (i in 0 until 24) {
+            val role = when {
+                i == f.now.hour -> Role.ACCENT
+                i < f.now.hour -> Role.TEXT
+                else -> Role.GHOST
+            }
+            c.circle(role, start + step * (i + 0.5f), y, r)
+        }
         null
     }
 

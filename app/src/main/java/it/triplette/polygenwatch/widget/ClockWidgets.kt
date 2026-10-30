@@ -75,4 +75,6 @@ class PixelWidget : BaseClockWidget(ClockFace.PIXEL)
 
 class DualTimeWidget : BaseClockWidget(ClockFace.DUAL_TIME)
 
+class MicrographicsDualWidget : BaseClockWidget(ClockFace.MICROGRAPHICS_DUAL)
+
 class MicrographicsWidget : BaseClockWidget(ClockFace.MICROGRAPHICS)

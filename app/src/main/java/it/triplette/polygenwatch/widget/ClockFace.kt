@@ -16,8 +16,10 @@ enum class ClockFace(
     val live: Boolean,
     /** Canvas faces are painted per minute; null = a classic layout face. */
     val painter: FacePainter? = null,
-    /** 2x2 square faces; the rest are 4x2. */
+    /** 2x2 square faces; the rest are 4x2 unless [large]. */
     val square: Boolean = false,
+    /** 4x4 faces. */
+    val large: Boolean = false,
 ) {
     DOT_MATRIX(DotMatrixWidget::class.java, R.string.face_dot_matrix, R.string.face_dot_matrix_desc, live = false),
     DOT_MATRIX_DATE(DotMatrixDateWidget::class.java, R.string.face_dot_matrix_date, R.string.face_dot_matrix_date_desc, live = true),
@@ -33,7 +35,11 @@ enum class ClockFace(
     RAIL(RailWidget::class.java, R.string.face_rail, R.string.face_rail_desc, live = true, Painters.rail, square = true),
     ORBITAL(OrbitalWidget::class.java, R.string.face_orbital, R.string.face_orbital_desc, live = false, Painters.orbital, square = true),
     PIXEL(PixelWidget::class.java, R.string.face_pixel, R.string.face_pixel_desc, live = true, Painters.pixel, square = true),
-    DUAL_TIME(DualTimeWidget::class.java, R.string.face_dual_time, R.string.face_dual_time_desc, live = false, Painters.dualTime, square = true);
+    DUAL_TIME(DualTimeWidget::class.java, R.string.face_dual_time, R.string.face_dual_time_desc, live = false, Painters.dualTime, square = true),
+    MICROGRAPHICS_DUAL(MicrographicsDualWidget::class.java, R.string.face_micrographics_dual, R.string.face_micrographics_dual_desc, live = true, Painters.micrographicsDual, square = true, large = true);
+
+    /** Faces with a second city to pick in the configure screen. */
+    val hasSecondCity: Boolean get() = this == DUAL_TIME || this == MICROGRAPHICS_DUAL
 
     /** Faces whose analog hands include a second hand the user can switch off. */
     val hasSeconds: Boolean get() = this == ANALOG_MINIMAL || this == CIRCULAR_PROGRESS

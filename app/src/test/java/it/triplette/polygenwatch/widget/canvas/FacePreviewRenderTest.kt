@@ -55,6 +55,22 @@ class FacePreviewRenderTest {
         assertTrue(File(out, "faces-dark.png").length() > 0)
     }
 
+    /** 4x4 faces at a roomy launcher's size and at HyperOS's smaller one, both themes. */
+    @Test
+    fun renderLargeFaces() {
+        val out = File("build/face-previews").apply { mkdirs() }
+        ClockFace.entries.filter { it.large }.forEach { face ->
+            listOf(340f, 250f).forEach { size ->
+                listOf("dark" to Palettes.Dark, "light" to Palettes.Light).forEach { (name, palette) ->
+                    val bitmap = face(face, palette, size)
+                    File(out, "${face.name.lowercase()}-${size.toInt()}-$name.png").outputStream().use {
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                }
+            }
+        }
+    }
+
     /** HyperOS gives 2x2 widgets about 120dp; everything has to survive that too. */
     @Test
     fun renderSmallSheet() {
@@ -84,7 +100,7 @@ class FacePreviewRenderTest {
     }
 
     private fun sheet(palette: Palette, sizeDp: Float): Bitmap {
-        val faces = ClockFace.entries.filter { it.painter != null }
+        val faces = ClockFace.entries.filter { it.painter != null && !it.large }
         val tile = (sizeDp * SCALE).toInt()
         val gap = 24
         val cols = 4

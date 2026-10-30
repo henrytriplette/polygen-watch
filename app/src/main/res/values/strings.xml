@@ -33,6 +33,8 @@
     <string name="face_pixel_desc">Square-dot read-out, date and weather.</string>
     <string name="face_dual_time">Dual Time</string>
     <string name="face_dual_time_desc">Here and one other city, with the offset.</string>
+    <string name="face_micrographics_dual">Micrographics · Dual</string>
+    <string name="face_micrographics_dual_desc">4×4 hairline grid: two cities, next event, weather, alarm, battery and the day.</string>
 
     <string name="kicker_wordmark">POLYGEN·WATCH</string>
     <string name="label_next">NEXT</string>

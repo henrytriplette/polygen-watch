@@ -147,7 +147,7 @@ fun ConfigureScreen(
                     )
                 }
             }
-            if (face == ClockFace.DUAL_TIME) {
+            if (face.hasSecondCity) {
                 CityPicker(config.zoneId, onPick = { onChange(config.copy(zoneId = it)) })
             }
 

@@ -338,6 +338,18 @@
         </receiver>
 
         <receiver
+            android:name=".widget.MicrographicsDualWidget"
+            android:exported="true"
+            android:label="@string/face_micrographics_dual">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_micrographics_dual" />
+        </receiver>
+
+        <receiver
             android:name=".SystemEventsReceiver"
             android:exported="false">
             <intent-filter>
