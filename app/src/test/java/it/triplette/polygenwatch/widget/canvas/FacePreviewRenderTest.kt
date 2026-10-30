@@ -94,7 +94,8 @@ class FacePreviewRenderTest {
     private fun face(face: ClockFace, palette: Palette): Bitmap {
         val size = SIZE_DP
         val fc = FaceCanvas(context, size, size, SCALE)
-        val hands = face.painter!!.paint(fc, FaceInput(now, is24 = true, data = if (face.live) data else null))
+        val input = FaceInput(now, is24 = true, data = if (face.live) data else null, secondZone = ZoneId.of("Asia/Tokyo"))
+        val hands = face.painter!!.paint(fc, input)
 
         val out = Bitmap.createBitmap((size * SCALE).toInt(), (size * SCALE).toInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)

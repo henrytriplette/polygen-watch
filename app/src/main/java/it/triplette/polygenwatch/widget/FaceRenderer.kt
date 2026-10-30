@@ -14,7 +14,8 @@ import it.triplette.polygenwatch.data.WeatherFormat
 import it.triplette.polygenwatch.data.WeatherSnapshot
 import it.triplette.polygenwatch.design.Doto
 import it.triplette.polygenwatch.design.Palette
-import it.triplette.polygenwatch.design.Palettes
+import it.triplette.polygenwatch.design.ThemePair
+import it.triplette.polygenwatch.design.WidgetPalettes
 import it.triplette.polygenwatch.settings.AppSettings
 import it.triplette.polygenwatch.settings.DigitMode
 import it.triplette.polygenwatch.settings.ThemeMode
@@ -61,10 +62,11 @@ class FaceRenderer(private val context: Context) {
         data: LiveData?,
         now: Long = System.currentTimeMillis(),
     ): RemoteViews {
-        // Canvas faces carry bitmaps for every size; paint one (the portrait size) to stay small.
-        val distinct = if (face.painter != null) sizes.take(1) else sizes.distinct().take(MAX_SIZES)
+        // Canvas faces carry bitmaps for every size, so they get at most two (portrait and
+        // landscape), each with half the pixel budget.
+        val distinct = sizes.distinct().take(if (face.painter != null) MAX_CANVAS_SIZES else MAX_SIZES)
         if (distinct.size == 1) return build(face, config, app, distinct[0], data, now)
-        return RemoteViews(distinct.associateWith { build(face, config, app, it, data, now) })
+        return RemoteViews(distinct.associateWith { build(face, config, app, it, data, now, distinct.size) })
     }
 
     fun build(
@@ -74,11 +76,14 @@ class FaceRenderer(private val context: Context) {
         size: SizeF,
         data: LiveData?,
         now: Long = System.currentTimeMillis(),
+        sizeCount: Int = 1,
     ): RemoteViews {
+        val palettes = WidgetPalettes.forAccent(context, config.accent)
         face.painter?.let { painter ->
             val is24 = resolveIs24Hour(config.hours, app.hours).orSystem(context)
-            val rv = CanvasRenderer(context).build(painter, config, size, data, now, is24)
-            chrome(rv, Painter(rv, config.theme), config)
+            val share = 1f / sizeCount
+            val rv = CanvasRenderer(context).build(painter, config, palettes, size, data, now, is24, share)
+            chrome(rv, Painter(rv, config.theme, palettes), config)
             rv.setOnClickPendingIntent(android.R.id.background, Intents.alarms(context))
             return rv
         }
@@ -93,7 +98,7 @@ class FaceRenderer(private val context: Context) {
             else -> error("$face is a canvas face")
         }
         val rv = RemoteViews(context.packageName, layout)
-        val paint = Painter(rv, config.theme)
+        val paint = Painter(rv, config.theme, palettes)
 
         chrome(rv, paint, config)
         val is24 = resolveIs24Hour(config.hours, app.hours)
@@ -180,7 +185,7 @@ class FaceRenderer(private val context: Context) {
         rv.setCharSequence(R.id.clock_hours, "setFormat24Hour", hours.second)
         paint.text(R.id.clock_hours) { it.text }
         paint.text(R.id.clock_minutes) { it.text }
-        paint.tint(R.id.colon, accentOr(config) { it.text })
+        paint.tint(R.id.colon, ACCENT)
     }
 
     /** Hours and minutes for drawn mode, as the TextClocks would format them. */
@@ -218,7 +223,7 @@ class FaceRenderer(private val context: Context) {
 
     private fun kicker(rv: RemoteViews, paint: Painter, config: WidgetConfig, is24: Boolean?, wordmark: Boolean) {
         rv.setViewVisibility(R.id.kicker_label, if (wordmark) View.VISIBLE else View.GONE)
-        paint.tint(R.id.mark, accentOr(config) { it.text })
+        paint.tint(R.id.mark, ACCENT)
         paint.text(R.id.kicker_label) { it.textDim }
         paint.text(R.id.clock_date) { it.text }
         paint.text(R.id.clock_ampm) { it.textMute }
@@ -233,7 +238,7 @@ class FaceRenderer(private val context: Context) {
 
     private fun rule(rv: RemoteViews, paint: Painter, config: WidgetConfig) {
         paint.tint(R.id.rule_line) { it.lineStrong }
-        paint.tint(R.id.rule_accent, accentOr(config) { it.text })
+        paint.tint(R.id.rule_accent, ACCENT)
     }
 
     private fun event(rv: RemoteViews, paint: Painter, config: WidgetConfig, data: LiveData?, is24: Boolean) {
@@ -267,7 +272,7 @@ class FaceRenderer(private val context: Context) {
                 rv.setTextViewText(R.id.event_title, event.title)
                 rv.setTextViewText(R.id.event_when, line.text)
                 paint.text(R.id.event_title) { it.text }
-                paint.text(R.id.event_when, if (line.live) accentOr(config) { it.text } else { p -> p.textDim })
+                paint.text(R.id.event_when, if (line.live) ACCENT else { p -> p.textDim })
                 rv.setOnClickPendingIntent(R.id.event_block, Intents.event(context, event))
             }
         }
@@ -277,7 +282,7 @@ class FaceRenderer(private val context: Context) {
         paint.text(R.id.day_label) { it.textMute }
         paint.tint(R.id.progress_empty) { it.textGhost }
         paint.tint(R.id.progress_done) { it.text }
-        paint.tint(R.id.progress_now, accentOr(config) { it.text })
+        paint.tint(R.id.progress_now, ACCENT)
         paint.text(R.id.battery_value) { it.text }
         paint.text(R.id.battery_label) { it.textMute }
         if (data == null) return
@@ -305,20 +310,18 @@ class FaceRenderer(private val context: Context) {
             R.id.battery_label,
             context.getString(if (battery.charging) R.string.label_charging else R.string.label_battery),
         )
-        if (battery.charging) paint.text(R.id.battery_label, accentOr(config) { it.textMute })
-        if (!battery.charging && battery.percent <= LOW_BATTERY) paint.text(R.id.battery_value, accentOr(config) { it.text })
+        if (battery.charging) paint.text(R.id.battery_label, ACCENT)
+        if (!battery.charging && battery.percent <= LOW_BATTERY) paint.text(R.id.battery_value, ACCENT)
     }
 
-    private fun accentOr(config: WidgetConfig, fallback: (Palette) -> Int): (Palette) -> Int =
-        if (config.accent) { p -> p.accent } else fallback
 
     private fun fit(byWidth: Float, byHeight: Float): Float = minOf(byWidth, byHeight).coerceIn(MIN_EM, MAX_EM)
 
-    private class Painter(private val rv: RemoteViews, private val mode: ThemeMode) {
+    private class Painter(private val rv: RemoteViews, private val mode: ThemeMode, private val palettes: ThemePair) {
         private fun pair(pick: (Palette) -> Int): Pair<Int, Int> = when (mode) {
-            ThemeMode.SYSTEM -> pick(Palettes.Light) to pick(Palettes.Dark)
-            ThemeMode.DARK -> pick(Palettes.Dark) to pick(Palettes.Dark)
-            ThemeMode.LIGHT -> pick(Palettes.Light) to pick(Palettes.Light)
+            ThemeMode.SYSTEM -> pick(palettes.light) to pick(palettes.dark)
+            ThemeMode.DARK -> pick(palettes.dark) to pick(palettes.dark)
+            ThemeMode.LIGHT -> pick(palettes.light) to pick(palettes.light)
         }
 
         fun text(id: Int, pick: (Palette) -> Int) {
@@ -333,7 +336,10 @@ class FaceRenderer(private val context: Context) {
     }
 
     companion object {
+        private val ACCENT: (Palette) -> Int = { it.accent }
         private const val MAX_SIZES = 16
+        /** Canvas faces paint a bitmap set per size; two covers portrait and landscape. */
+        private const val MAX_CANVAS_SIZES = 2
         private const val MIN_EM = 14f
         private const val MAX_EM = 180f
         private const val LOW_BATTERY = 15

@@ -31,6 +31,8 @@
     <string name="face_orbital_desc">The hour as a planet, the minute as its red moon.</string>
     <string name="face_pixel">Pixel</string>
     <string name="face_pixel_desc">Square-dot read-out, date and weather.</string>
+    <string name="face_dual_time">Dual Time</string>
+    <string name="face_dual_time_desc">Here and one other city, with the offset.</string>
 
     <string name="kicker_wordmark">POLYGEN·WATCH</string>
     <string name="label_next">NEXT</string>

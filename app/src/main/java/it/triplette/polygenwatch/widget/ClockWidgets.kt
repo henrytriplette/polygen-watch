@@ -73,4 +73,6 @@ class OrbitalWidget : BaseClockWidget(ClockFace.ORBITAL)
 
 class PixelWidget : BaseClockWidget(ClockFace.PIXEL)
 
+class DualTimeWidget : BaseClockWidget(ClockFace.DUAL_TIME)
+
 class MicrographicsWidget : BaseClockWidget(ClockFace.MICROGRAPHICS)

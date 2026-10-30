@@ -1,11 +1,17 @@
 package it.triplette.polygenwatch.widget.canvas
 
+import it.triplette.polygenwatch.clock.City
+import it.triplette.polygenwatch.clock.WorldClocks
+import it.triplette.polygenwatch.clock.WorldMath
+import it.triplette.polygenwatch.data.EventFormat
 import it.triplette.polygenwatch.data.WeatherFormat
+import it.triplette.polygenwatch.settings.InfoSlot
 import it.triplette.polygenwatch.design.Doto
 import it.triplette.polygenwatch.ui.clock.TimeText
 import it.triplette.polygenwatch.widget.LiveData
 import it.triplette.polygenwatch.widget.canvas.FaceCanvas.Align
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
 import java.util.Locale
@@ -17,6 +23,10 @@ class FaceInput(
     val is24: Boolean,
     val data: LiveData?,
     val locale: Locale = Locale.getDefault(),
+    /** Modular's info tile. */
+    val info: InfoSlot = InfoSlot.WEATHER,
+    /** Dual Time's second city; null = the first saved world-clock city. */
+    val secondZone: ZoneId? = null,
 ) {
     private val hm = TimeText.hm(now, is24)
     /** "14:37" (or "02:37" in 12h). */
@@ -97,9 +107,71 @@ private fun dotoColon(c: FaceCanvas, role: Role, x: Float, baseline: Float, em: 
     }
 }
 
+/** "HH:mm" in Doto at [em], colon dots in [colon]. Returns the drawn width. */
+private fun dotoTime(c: FaceCanvas, role: Role, colon: Role, hours: String, minutes: String, x: Float, baseline: Float, em: Float): Float {
+    c.text(role, hours, c.fonts.doto, em, x, baseline)
+    dotoColon(c, colon, x + 2 * Doto.DIGIT_ADVANCE * em + 0.14f * em, baseline, em, square = false)
+    c.text(role, minutes, c.fonts.doto, em, x + (2 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH) * em, baseline)
+    return (4 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH) * em
+}
+
 // --- faces -----------------------------------------------------------------------------------
 
 object Painters {
+
+    /** 13 · Dual Time: here and one other city, each a Doto read-out, the offset in between. */
+    val dualTime = FacePainter { c, f ->
+        val w = c.width
+        val h = c.height
+        val label = labelSize(c)
+        val local = f.now.zone
+        val other = f.secondZone
+            ?: WorldClocks.cities(c.context).value?.firstOrNull { it.zoneId != local.id }?.let { ZoneId.of(it.zoneId) }
+            ?: ZoneId.of("Europe/London")
+        val there = f.now.withZoneSameInstant(other)
+        val (thereTime, thereSuffix) = TimeText.hm(there, f.is24)
+
+        val rowW = 4 * Doto.DIGIT_ADVANCE + Doto.COLON_WIDTH
+        // Two rows of label + digits, split by the accent rule.
+        val em = min((w - 28) / rowW, (h - 28 - label * 5f) / 1.7f)
+        val left = 14f
+        val top = (h - (em * 1.7f + label * 5f)) / 2
+
+        var y = top + label
+        c.text(Role.DIM, City(local.id).name.uppercase(f.locale), c.fonts.monoBold, label, left, y, tracking = 0.14f)
+        f.suffix?.let { c.text(Role.DIM, it, c.fonts.monoBold, label, w - left, y, Align.END, tracking = 0.14f) }
+        y += em * 0.85f
+        dotoTime(c, Role.TEXT, Role.ACCENT, f.hours, f.minutes, left, y, em)
+        y += em * 0.2f + label * 0.6f
+        c.line(Role.GHOST, left, y, w - left, y, 1.2f, round = false)
+        c.line(Role.ACCENT, left, y, left + em * 0.45f, y, 2.4f, round = false)
+
+        y += label * 2f
+        // City on the left, a short "+8H TMRW PM" on the right. When space is tight the right side
+        // sheds AM/PM, then the day, before the city name gets trimmed.
+        val city = City(other.id).name.uppercase(f.locale)
+        val hours = WorldMath.describe(other, local, f.now.toInstant().toEpochMilli()).substringBefore(" · ")
+        val day = when {
+            there.toLocalDate().isAfter(f.now.toLocalDate()) -> "TMRW"
+            there.toLocalDate().isBefore(f.now.toLocalDate()) -> "YDAY"
+            else -> null
+        }
+        val room = w - left * 2 - 10
+        val cityMin = c.measure(city.take(7), c.fonts.monoBold, label, 0.14f)
+        val offset = listOf(
+            listOfNotNull(hours, day, thereSuffix),
+            listOfNotNull(hours, day),
+            listOf(hours),
+        ).map { it.joinToString(" ") }
+            .firstOrNull { room - c.measure(it, c.fonts.monoBold, label, 0.14f) >= cityMin } ?: hours
+        val offsetW = c.measure(offset, c.fonts.monoBold, label, 0.14f)
+        c.text(Role.DIM, offset, c.fonts.monoBold, label, w - left, y, Align.END, tracking = 0.14f)
+        val cityLabel = c.ellipsize(city, c.fonts.monoBold, label, room - offsetW, 0.14f)
+        c.text(Role.DIM, cityLabel, c.fonts.monoBold, label, left, y, tracking = 0.14f)
+        y += em * 0.85f
+        dotoTime(c, Role.DIM, Role.DIM, thereTime.substringBefore(':'), thereTime.substringAfter(':'), left, y, em)
+        null
+    }
 
     /** Dot Matrix for stand-by: date kicker, Doto read-out with red colon, accent rule, weather. */
     val dotMatrix = FacePainter { c, f ->
@@ -351,12 +423,27 @@ object Painters {
         c.text(Role.TEXT, f.time, c.fonts.grotesk, timeSize, pad + 12, pad + timeH / 2 + timeSize * 0.35f)
         c.text(Role.TEXT, f.dayDate, c.fonts.mono, label, w - pad - 12, pad + timeH / 2 + label * 0.35f, Align.END)
 
-        // Weather, or the next alarm without it.
+        // Info tile: weather (or the next alarm without a reading), the next alarm, or the next event.
         val l = pad
         c.outline(Role.GHOST, l, tileTop, l + half, tileBottom, radius, stroke)
         val tileH = tileBottom - tileTop
         val sky = f.sky
-        if (sky != null && f.temperature != null) {
+        if (f.info == InfoSlot.EVENT) {
+            val small = label * 0.8f
+            c.text(Role.DIM, "NEXT", c.fonts.mono, small, l + 12, tileTop + 10 + small, tracking = 0.12f)
+            val data = f.data
+            val event = data?.event
+            val (title, whenText) = when {
+                data == null -> "—" to ""
+                !data.calendarAccess -> "No calendar" to ""
+                event == null -> "No events" to "7 DAYS"
+                else -> event.title to EventFormat.whenLine(event, data.now, f.now.zone, f.is24, f.locale).text
+            }
+            // Shrink to fit before trimming, so short titles read whole on a 2x2 tile.
+            val titleSize = c.fit(title, c.fonts.grotesk, half - 22, label * 1.1f).coerceAtLeast(label * 0.62f)
+            c.text(Role.TEXT, c.ellipsize(title, c.fonts.grotesk, titleSize, half - 22), c.fonts.grotesk, titleSize, l + 12, tileBottom - 12 - small * 1.6f)
+            c.text(Role.DIM, c.ellipsize(whenText, c.fonts.mono, small, half - 22), c.fonts.mono, small, l + 12, tileBottom - 10)
+        } else if (f.info == InfoSlot.WEATHER && sky != null && f.temperature != null) {
             val small = label * 0.8f
             val temp = label * 1.3f
             val iconSize = (tileH - 20 - temp - small * 1.6f).coerceIn(12f, half * 0.3f)

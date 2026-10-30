@@ -11,6 +11,7 @@ import it.triplette.polygenwatch.data.CalendarRepository
 import it.triplette.polygenwatch.data.WeatherFormat
 import it.triplette.polygenwatch.data.WeatherRepository
 import it.triplette.polygenwatch.settings.SettingsStore
+import it.triplette.polygenwatch.settings.TempUnit
 import it.triplette.polygenwatch.work.WidgetScheduler
 
 object WidgetUpdater {
@@ -57,7 +58,11 @@ object WidgetUpdater {
             battery = Battery.read(context),
             nextAlarm = context.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime,
             weather = WeatherRepository.cached(context)?.takeIf { now - it.at < WEATHER_MAX_AGE_MS },
-            fahrenheit = WeatherFormat.usesFahrenheit(),
+            fahrenheit = when (SettingsStore(context).app().units) {
+                TempUnit.AUTO -> WeatherFormat.usesFahrenheit()
+                TempUnit.CELSIUS -> false
+                TempUnit.FAHRENHEIT -> true
+            },
         )
         if (hit == null) calendarCache = now to data
         return data

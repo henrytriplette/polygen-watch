@@ -148,6 +148,14 @@ class FaceCanvas(
         return w
     }
 
+    /** [text] cut to [maxWidth] with an ellipsis. */
+    fun ellipsize(text: String, font: Typeface, size: Float, maxWidth: Float, tracking: Float = 0f): String {
+        if (measure(text, font, size, tracking) <= maxWidth) return text
+        var end = text.length
+        while (end > 0 && measure(text.take(end) + "…", font, size, tracking) > maxWidth) end--
+        return text.take(end).trimEnd() + "…"
+    }
+
     /** Largest size at which [text] fits [maxWidth], capped at [maxSize]. */
     fun fit(text: String, font: Typeface, maxWidth: Float, maxSize: Float, tracking: Float = 0f): Float {
         val w = measure(text, font, 100f, tracking)
@@ -172,9 +180,9 @@ class FaceCanvas(
          * Pixels per dp for the layers. A widget update crosses a binder call with every layer
          * in it, so keep each layer under ~160k pixels rather than full device density.
          */
-        fun scaleFor(context: Context, width: Float, height: Float): Float {
+        fun scaleFor(context: Context, width: Float, height: Float, share: Float = 1f): Float {
             val density = context.resources.displayMetrics.density
-            val budget = sqrt(MAX_LAYER_PIXELS / (width * height).coerceAtLeast(1f))
+            val budget = sqrt(MAX_LAYER_PIXELS * share / (width * height).coerceAtLeast(1f))
             return minOf(density, MAX_SCALE, budget)
         }
 

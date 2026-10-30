@@ -37,6 +37,7 @@ import it.triplette.polygenwatch.R
 import androidx.compose.ui.platform.LocalContext
 import it.triplette.polygenwatch.settings.AppSettings
 import it.triplette.polygenwatch.settings.NightMode
+import it.triplette.polygenwatch.settings.TempUnit
 import it.triplette.polygenwatch.standby.StandbyFaces
 import it.triplette.polygenwatch.settings.DigitMode
 import it.triplette.polygenwatch.settings.HourFormat
@@ -152,6 +153,13 @@ fun GalleryScreen(
                 } else {
                     PillButton("Grant", onGrantWeather, primary = true)
                 }
+            }
+            SettingRow("Temperature", "Auto follows your region") {
+                Segmented(
+                    listOf(TempUnit.AUTO to "Auto", TempUnit.CELSIUS to "°C", TempUnit.FAHRENHEIT to "°F"),
+                    state.settings.units,
+                    { onSettings(state.settings.copy(units = it)) },
+                )
             }
             SettingRow("Calendar", "Next event on Micrographics") {
                 if (state.calendarGranted) {

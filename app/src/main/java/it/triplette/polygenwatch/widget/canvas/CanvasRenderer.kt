@@ -9,7 +9,7 @@ import android.view.View
 import android.widget.RemoteViews
 import it.triplette.polygenwatch.R
 import it.triplette.polygenwatch.design.Palette
-import it.triplette.polygenwatch.design.Palettes
+import it.triplette.polygenwatch.design.ThemePair
 import it.triplette.polygenwatch.settings.ThemeMode
 import it.triplette.polygenwatch.settings.WidgetConfig
 import it.triplette.polygenwatch.widget.LiveData
@@ -25,18 +25,25 @@ class CanvasRenderer(private val context: Context) {
     fun build(
         painter: FacePainter,
         config: WidgetConfig,
+        palettes: ThemePair,
         size: SizeF,
         data: LiveData?,
         now: Long,
         is24: Boolean,
+        /** Fraction of the per-update pixel budget this size may use. */
+        budgetShare: Float = 1f,
     ): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.widget_canvas)
         rv.setViewVisibility(R.id.preview_name, View.GONE)
 
         val w = size.width
         val h = size.height
-        val canvas = FaceCanvas(context, w, h, FaceCanvas.scaleFor(context, w, h))
-        val input = FaceInput(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()), is24, data)
+        val canvas = FaceCanvas(context, w, h, FaceCanvas.scaleFor(context, w, h, budgetShare))
+        val input = FaceInput(
+            Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()), is24, data,
+            info = config.info,
+            secondZone = config.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() },
+        )
         val hands = painter.paint(canvas, input)
 
         val layers = canvas.bitmaps
@@ -48,8 +55,7 @@ class CanvasRenderer(private val context: Context) {
             }
             rv.setViewVisibility(role.viewId, View.VISIBLE)
             rv.setImageViewBitmap(role.viewId, bitmap)
-            val pick: (Palette) -> Int = if (role == Role.ACCENT && !config.accent) Role.TEXT.color else role.color
-            val (day, night) = pair(config.theme, pick)
+            val (day, night) = pair(config.theme, palettes, role.color)
             rv.setColorStateList(role.viewId, "setImageTintList", ColorStateList.valueOf(day), ColorStateList.valueOf(night))
         }
         rv.setContentDescription(android.R.id.background, input.time)
@@ -57,12 +63,12 @@ class CanvasRenderer(private val context: Context) {
         if (hands == null) {
             rv.setViewVisibility(R.id.analog, View.GONE)
         } else {
-            placeHands(rv, hands, config)
+            placeHands(rv, hands, config, palettes)
         }
         return rv
     }
 
-    private fun placeHands(rv: RemoteViews, hands: Hands, config: WidgetConfig) {
+    private fun placeHands(rv: RemoteViews, hands: Hands, config: WidgetConfig, palettes: ThemePair) {
         val dip = TypedValue.COMPLEX_UNIT_DIP
         rv.setViewVisibility(R.id.analog, View.VISIBLE)
         rv.setViewLayoutWidth(R.id.analog, hands.diameter, dip)
@@ -72,15 +78,15 @@ class CanvasRenderer(private val context: Context) {
 
         val hour = if (hands.thin) R.drawable.hand_thin_hour else R.drawable.hand_hour
         val minute = if (hands.thin) R.drawable.hand_thin_minute else R.drawable.hand_minute
-        icon(rv, "setHourHand", hour, config) { it.text }
-        icon(rv, "setMinuteHand", minute, config) { it.text }
-        if (hands.seconds) {
-            icon(rv, "setSecondHand", R.drawable.hand_second, config) { if (config.accent) it.accent else it.textDim }
+        icon(rv, "setHourHand", hour, config, palettes) { it.text }
+        icon(rv, "setMinuteHand", minute, config, palettes) { it.text }
+        if (hands.seconds && config.seconds) {
+            icon(rv, "setSecondHand", R.drawable.hand_second, config, palettes) { it.accent }
         }
     }
 
-    private fun icon(rv: RemoteViews, method: String, res: Int, config: WidgetConfig, pick: (Palette) -> Int) {
-        val (day, night) = pair(config.theme, pick)
+    private fun icon(rv: RemoteViews, method: String, res: Int, config: WidgetConfig, palettes: ThemePair, pick: (Palette) -> Int) {
+        val (day, night) = pair(config.theme, palettes, pick)
         rv.setIcon(
             R.id.analog, method,
             Icon.createWithResource(context, res).setTint(day),
@@ -88,9 +94,9 @@ class CanvasRenderer(private val context: Context) {
         )
     }
 
-    private fun pair(mode: ThemeMode, pick: (Palette) -> Int): Pair<Int, Int> = when (mode) {
-        ThemeMode.SYSTEM -> pick(Palettes.Light) to pick(Palettes.Dark)
-        ThemeMode.DARK -> pick(Palettes.Dark) to pick(Palettes.Dark)
-        ThemeMode.LIGHT -> pick(Palettes.Light) to pick(Palettes.Light)
+    private fun pair(mode: ThemeMode, palettes: ThemePair, pick: (Palette) -> Int): Pair<Int, Int> = when (mode) {
+        ThemeMode.SYSTEM -> pick(palettes.light) to pick(palettes.dark)
+        ThemeMode.DARK -> pick(palettes.dark) to pick(palettes.dark)
+        ThemeMode.LIGHT -> pick(palettes.light) to pick(palettes.light)
     }
 }

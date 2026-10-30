@@ -21,6 +21,15 @@ enum class DigitMode { DRAWN, FONT }
 /** Stand-by night look: dim, red-only. AUTO switches it on late at night or in a dark room. */
 enum class NightMode { OFF, AUTO, ALWAYS }
 
+/** AUTO follows the region (Fahrenheit in the US and a few others). */
+enum class TempUnit { AUTO, CELSIUS, FAHRENHEIT }
+
+/** What carries the accent: the system red, plain ink, or a colour taken from the wallpaper. */
+enum class AccentMode { RED, INK, WALLPAPER }
+
+/** Modular's info tile. Weather falls back to the next alarm when there's no reading. */
+enum class InfoSlot { WEATHER, ALARM, EVENT }
+
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
     val hours: HourFormat = HourFormat.SYSTEM,
@@ -30,13 +39,20 @@ data class AppSettings(
     val night: NightMode = NightMode.AUTO,
     /** Sleep goal for the wind-down reminder, in minutes; 0 = reminder off. */
     val sleepGoalMinutes: Int = 0,
+    val units: TempUnit = TempUnit.AUTO,
 )
 
 data class WidgetConfig(
     val theme: ThemeMode = ThemeMode.DARK,
     val solidBackground: Boolean = true,
     val hours: WidgetHours = WidgetHours.DEFAULT,
-    val accent: Boolean = true,
+    val accent: AccentMode = AccentMode.RED,
+    /** Analog faces: show the sweeping second hand. */
+    val seconds: Boolean = true,
+    /** Modular: what the info tile shows. */
+    val info: InfoSlot = InfoSlot.WEATHER,
+    /** Dual Time: the second city's zone; null = the first saved world-clock city. */
+    val zoneId: String? = null,
 )
 
 /** null = let TextClock follow the system setting. */
@@ -64,6 +80,7 @@ class SettingsStore(context: Context) {
         standbyFace = prefs.getString("standby_face", null) ?: "DOT_MATRIX",
         night = prefs.enum("standby_night", NightMode.AUTO),
         sleepGoalMinutes = prefs.getInt("sleep_goal", 0),
+        units = prefs.enum("temp_unit", TempUnit.AUTO),
     )
 
     fun saveApp(settings: AppSettings) {
@@ -74,6 +91,7 @@ class SettingsStore(context: Context) {
             putString("standby_face", settings.standbyFace)
             putString("standby_night", settings.night.name)
             putInt("sleep_goal", settings.sleepGoalMinutes)
+            putString("temp_unit", settings.units.name)
         }
     }
 
@@ -81,7 +99,13 @@ class SettingsStore(context: Context) {
         theme = prefs.enum("w${id}_theme", ThemeMode.DARK),
         solidBackground = prefs.getBoolean("w${id}_solid", true),
         hours = prefs.enum("w${id}_hours", WidgetHours.DEFAULT),
-        accent = prefs.getBoolean("w${id}_accent", true),
+        // Older installs stored the accent as on/off.
+        accent = prefs.getString("w${id}_accent_mode", null)
+            ?.let { name -> AccentMode.entries.firstOrNull { it.name == name } }
+            ?: if (prefs.getBoolean("w${id}_accent", true)) AccentMode.RED else AccentMode.INK,
+        seconds = prefs.getBoolean("w${id}_seconds", true),
+        info = prefs.enum("w${id}_info", InfoSlot.WEATHER),
+        zoneId = prefs.getString("w${id}_zone", null),
     )
 
     fun saveWidget(id: Int, config: WidgetConfig) {
@@ -89,13 +113,16 @@ class SettingsStore(context: Context) {
             putString("w${id}_theme", config.theme.name)
             putBoolean("w${id}_solid", config.solidBackground)
             putString("w${id}_hours", config.hours.name)
-            putBoolean("w${id}_accent", config.accent)
+            putString("w${id}_accent_mode", config.accent.name)
+            putBoolean("w${id}_seconds", config.seconds)
+            putString("w${id}_info", config.info.name)
+            putString("w${id}_zone", config.zoneId)
         }
     }
 
     fun deleteWidget(id: Int) {
         prefs.edit {
-            listOf("theme", "solid", "hours", "accent").forEach { remove("w${id}_$it") }
+            listOf("theme", "solid", "hours", "accent", "accent_mode", "seconds", "info", "zone").forEach { remove("w${id}_$it") }
         }
     }
 

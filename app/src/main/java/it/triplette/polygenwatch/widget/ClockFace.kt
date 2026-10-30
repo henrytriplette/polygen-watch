@@ -32,7 +32,11 @@ enum class ClockFace(
     FLIP(FlipWidget::class.java, R.string.face_flip, R.string.face_flip_desc, live = false, Painters.flip, square = true),
     RAIL(RailWidget::class.java, R.string.face_rail, R.string.face_rail_desc, live = true, Painters.rail, square = true),
     ORBITAL(OrbitalWidget::class.java, R.string.face_orbital, R.string.face_orbital_desc, live = false, Painters.orbital, square = true),
-    PIXEL(PixelWidget::class.java, R.string.face_pixel, R.string.face_pixel_desc, live = true, Painters.pixel, square = true);
+    PIXEL(PixelWidget::class.java, R.string.face_pixel, R.string.face_pixel_desc, live = true, Painters.pixel, square = true),
+    DUAL_TIME(DualTimeWidget::class.java, R.string.face_dual_time, R.string.face_dual_time_desc, live = false, Painters.dualTime, square = true);
+
+    /** Faces whose analog hands include a second hand the user can switch off. */
+    val hasSeconds: Boolean get() = this == ANALOG_MINIMAL || this == CIRCULAR_PROGRESS
 
     /** Canvas faces redraw every minute; layout faces only in drawn-digit mode. */
     val ticking: Boolean get() = painter != null
