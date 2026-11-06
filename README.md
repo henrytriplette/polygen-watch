@@ -8,7 +8,18 @@ inspired by the Nothing OS 5.0 clock faces, set in the
 pure black (or white) ground, 1px hairlines over a 22dp dot grid, one red accent, mono labels,
 Doto dot-matrix numerals and corner brackets.
 
+<p align="center">
+  <img src="docs/screenshots/home-dotmatrix-analog-modular.png" width="240" alt="Dot Matrix · Date, Analog Minimal and Modular widgets on the home screen">
+  <img src="docs/screenshots/home-micrographics-dual.png" width="240" alt="The 4×4 Micrographics · Dual widget on the home screen">
+  <img src="docs/screenshots/home-pixel-circledots-typographic-progress.png" width="240" alt="Pixel, Circle Dots, Typographic and Circular Progress widgets on the home screen">
+</p>
+
 ## Faces
+
+<p align="center">
+  <img src="docs/images/faces-dark.png" width="49%" alt="All 2×2 and 4×2 faces in the dark theme">
+  <img src="docs/images/faces-light.png" width="49%" alt="All 2×2 and 4×2 faces in the light theme">
+</p>
 
 | Face | What it shows | Data |
 |---|---|---|
@@ -27,6 +38,21 @@ Doto dot-matrix numerals and corner brackets.
 | **Orbital** | Hour as a planet, minute as a red moon | none |
 | **Pixel** | Square-dot read-out, date and weather | weather |
 | **Dual Time** | Here and a second city, with the offset and day | none |
+| **Micrographics · Dual** (4×4) | Micrographics with a second city under the main time | calendar (optional), weather, battery |
+
+<p align="center">
+  <img src="docs/images/micrographics-dual.png" width="640" alt="Micrographics · Dual in the dark and light themes">
+</p>
+
+More faces on the home screen:
+
+<p align="center">
+  <img src="docs/screenshots/home-orbital-dualtime-micrographics.png" width="240" alt="Orbital, Dual Time and Micrographics widgets">
+  <img src="docs/screenshots/home-vertical-abstract-flip-rail.png" width="240" alt="Vertical, Abstract, Flip and Rail widgets">
+</p>
+
+The face images above are rendered off-device by the unit tests (`FacePreviewRenderTest`) from the
+same painters the widgets use.
 
 Each face is resizable and redraws for the exact size the launcher reports, portrait and
 landscape. Long-press a placed widget → reconfigure to set its theme (system / light / dark),
@@ -70,12 +96,31 @@ Time's second city.
 Assistants and other apps can set alarms and timers through the standard `AlarmClock` intents.
 Quick Settings tiles control the timer and stopwatch.
 
+<p align="center">
+  <img src="docs/screenshots/alarms.png" width="180" alt="Alarm tab with three alarms">
+  <img src="docs/screenshots/alarm-editor.png" width="180" alt="Alarm editor with repeat days, vibration, snooze and dismiss challenge">
+  <img src="docs/screenshots/world.png" width="180" alt="World tab with London, New York, Tokyo and Sydney">
+  <img src="docs/screenshots/faces.png" width="180" alt="Faces tab with live widget previews">
+</p>
+<p align="center">
+  <img src="docs/screenshots/timers.png" width="180" alt="Two named timers running">
+  <img src="docs/screenshots/timer-ring.png" width="180" alt="A single timer with its dot ring">
+  <img src="docs/screenshots/stopwatch.png" width="180" alt="Stopwatch with laps">
+  <img src="docs/screenshots/ring.png" width="180" alt="Alarm ringing with snooze and dismiss">
+  <img src="docs/screenshots/ring-math.png" width="180" alt="Alarm ringing with a sum to solve before dismissing">
+</p>
+
 ## Stand-by
 
 A full-screen face for the nightstand, from the Faces tab, the launcher icon's long-press menu,
 or Android's screen saver while charging. A dim red night look switches on late at night or in a
 dark room, the face drifts a few dp every minute against OLED burn-in, and an optional wind-down
 reminder arrives before your sleep window for the next alarm.
+
+<p align="center">
+  <img src="docs/screenshots/standby-micrographics-dual.png" width="49%" alt="Stand-by with Micrographics · Dual">
+  <img src="docs/screenshots/standby-night.png" width="49%" alt="Stand-by with Dot Matrix in the dim red night look">
+</p>
 
 ## Xiaomi / HyperOS
 
