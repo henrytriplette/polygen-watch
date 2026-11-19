@@ -127,8 +127,10 @@ reminder arrives before your sleep window for the next alarm.
 HyperOS adds its own permissions on top of Android's. Until **App info → Other permissions →
 Show on lock screen** and **Display pop-up windows while running in the background** are on,
 alarms ring only as a notification instead of the full-screen ring screen; the Alarm tab shows a
-card that opens App info. Turning off **Pause app activity if unused** and setting battery use to
-**No restrictions** keeps alarms reliable. HyperOS also replaces app fonts inside widgets: keep
+card that opens App info. Turning on **Autostart**, turning off **Pause app activity if unused** and
+setting battery use to **No restrictions** keeps alarms reliable and the widgets ticking: without
+Autostart, HyperOS can kill the app between minute ticks and refuse to restart it for the next one.
+A 15-minute watchdog redraws the widgets and re-arms the tick if that happens. HyperOS also replaces app fonts inside widgets: keep
 Faces → Digits on *Drawn* for the dot-matrix look on the layout faces.
 
 ## Build

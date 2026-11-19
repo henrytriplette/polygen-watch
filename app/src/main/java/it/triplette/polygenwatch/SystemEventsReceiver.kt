@@ -34,7 +34,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
                 }
                 Bedtime.reschedule(context)
                 WidgetUpdater.updateAll(context)
-                if (WidgetScheduler.hasLiveWidgets(context)) WidgetScheduler.start(context)
+                WidgetScheduler.sync(context)
                 MinuteTicker.sync(context)
             } finally {
                 pending.finish()

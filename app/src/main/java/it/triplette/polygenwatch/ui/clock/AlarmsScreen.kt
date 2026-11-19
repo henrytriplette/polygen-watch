@@ -117,7 +117,7 @@ fun AlarmsScreen(
         } else if (permissions.xiaomiSetup) {
             Warning(
                 "One more step on HyperOS",
-                "In Other permissions, allow \"Show on lock screen\" and \"Display pop-up windows while running in the background\", or alarms only ring as a notification.",
+                "Turn on Autostart and set Battery saver to \"No restrictions\", or widgets can stop ticking. In Other permissions, allow \"Show on lock screen\" and \"Display pop-up windows while running in the background\", or alarms only ring as a notification.",
                 "Open",
                 onOpenXiaomiPermissions,
             )

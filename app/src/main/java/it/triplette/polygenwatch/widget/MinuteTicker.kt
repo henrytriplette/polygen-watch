@@ -56,8 +56,9 @@ class TickReceiver : BroadcastReceiver() {
         val pending = goAsync()
         thread(name = "pw-tick") {
             try {
-                WidgetUpdater.updateAll(context, tick = true)
+                // Re-arm first: the chain is one alarm deep, so a redraw that throws must not end it.
                 MinuteTicker.sync(context)
+                WidgetUpdater.updateAll(context, tick = true)
             } finally {
                 pending.finish()
             }

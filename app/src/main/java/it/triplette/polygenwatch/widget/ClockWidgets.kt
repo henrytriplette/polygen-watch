@@ -10,7 +10,7 @@ import kotlin.concurrent.thread
 
 /**
  * Shared provider. Updates happen when a widget is added, resized or reconfigured; on top of that
- * MinuteTicker redraws canvas faces each minute and WidgetScheduler refreshes live-data faces.
+ * MinuteTicker redraws canvas faces each minute and WidgetScheduler refreshes and watches them.
  */
 abstract class BaseClockWidget(private val face: ClockFace) : AppWidgetProvider() {
 
@@ -29,7 +29,7 @@ abstract class BaseClockWidget(private val face: ClockFace) : AppWidgetProvider(
 
     override fun onDisabled(context: Context) {
         MinuteTicker.sync(context)
-        if (!WidgetScheduler.hasLiveWidgets(context)) WidgetScheduler.stop(context)
+        WidgetScheduler.sync(context)
     }
 
     /** Live faces read the calendar provider, so keep it off the main thread. */
@@ -39,7 +39,7 @@ abstract class BaseClockWidget(private val face: ClockFace) : AppWidgetProvider(
             try {
                 WidgetUpdater.update(context, face, ids)
                 MinuteTicker.sync(context)
-                if (face.live) WidgetScheduler.start(context)
+                WidgetScheduler.sync(context)
             } finally {
                 pending.finish()
             }

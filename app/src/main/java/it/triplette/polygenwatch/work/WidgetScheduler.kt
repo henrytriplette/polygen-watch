@@ -16,27 +16,38 @@ import it.triplette.polygenwatch.widget.LiveData
 import java.util.concurrent.TimeUnit
 
 /**
- * Background refreshes for the Micrographics face only (the dot-matrix faces never need one):
- * - every 15 minutes, for battery and the day bar
- * - when the calendar provider changes
- * - at the next event's start or end, so "NOW" flips on and off on time
+ * Background refreshes:
+ * - every 15 minutes while any widget is placed: battery, day bar and weather, and a watchdog
+ *   that redraws every face and re-arms MinuteTicker in case a tick was lost (HyperOS and other
+ *   aggressive task killers can drop the process between ticks and block the alarm's restart)
+ * - for live faces, when the calendar provider changes
+ * - for live faces, at the next event's start or end, so "NOW" flips on and off on time
  */
 object WidgetScheduler {
     private const val PERIODIC = "pw-refresh"
     private const val CALENDAR = "pw-calendar-change"
     private const val BOUNDARY = "pw-event-boundary"
 
-    fun start(context: Context) {
+    /** Matches the scheduled work to the placed widgets. */
+    fun sync(context: Context) {
+        if (!hasWidgets(context)) {
+            stop(context)
+            return
+        }
         val wm = WorkManager.getInstance(context)
         wm.enqueueUniquePeriodicWork(
             PERIODIC,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<RefreshWorker>(15, TimeUnit.MINUTES).build(),
         )
-        watchCalendar(context, ExistingWorkPolicy.KEEP)
+        if (hasLiveWidgets(context)) {
+            watchCalendar(context, ExistingWorkPolicy.KEEP)
+        } else {
+            listOf(CALENDAR, BOUNDARY).forEach(wm::cancelUniqueWork)
+        }
     }
 
-    fun stop(context: Context) {
+    private fun stop(context: Context) {
         val wm = WorkManager.getInstance(context)
         listOf(PERIODIC, CALENDAR, BOUNDARY).forEach(wm::cancelUniqueWork)
     }
@@ -70,6 +81,9 @@ object WidgetScheduler {
             OneTimeWorkRequestBuilder<RefreshWorker>().setInitialDelay(delay, TimeUnit.MILLISECONDS).build(),
         )
     }
+
+    private fun hasWidgets(context: Context): Boolean =
+        ClockFace.entries.any { it.widgetIds(context).isNotEmpty() }
 
     fun hasLiveWidgets(context: Context): Boolean =
         ClockFace.entries.any { it.live && it.widgetIds(context).isNotEmpty() }

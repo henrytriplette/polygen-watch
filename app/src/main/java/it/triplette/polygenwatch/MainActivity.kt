@@ -310,7 +310,7 @@ class MainActivity : ComponentActivity() {
     private fun refreshWidgets() {
         thread(name = "pw-refresh-widgets") {
             WidgetUpdater.updateAll(applicationContext)
-            if (WidgetScheduler.hasLiveWidgets(applicationContext)) WidgetScheduler.start(applicationContext)
+            WidgetScheduler.sync(applicationContext)
             MinuteTicker.sync(applicationContext)
         }
     }
@@ -350,8 +350,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * HyperOS keeps "Show on lock screen" and background pop-ups under App info → Other
-     * permissions. (Its own permission editor closes itself when another app opens it.) Opening
+     * HyperOS keeps Autostart, its battery saver, and "Show on lock screen" and background pop-ups
+     * (under Other permissions) on App info. Without Autostart it can refuse to restart a killed
+     * process for the minute tick, and the widgets freeze until something else wakes the app. (Its own permission editor closes itself when another app opens it.) Opening
      * the page counts as done: the app can't read those switches back.
      */
     private fun openXiaomiPermissions() {
@@ -387,6 +388,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_NEW_ALARM = "new_alarm"
         private const val KEY_TAB = "last_tab"
         private const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
-        private const val KEY_XIAOMI_DONE = "xiaomi_permissions_opened"
+        /** v2 added Autostart and battery to the card, so it shows once more for earlier installs. */
+        private const val KEY_XIAOMI_DONE = "xiaomi_permissions_opened_v2"
     }
 }

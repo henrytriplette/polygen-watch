@@ -4,14 +4,16 @@ import android.content.Context
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import it.triplette.polygenwatch.data.WeatherRepository
-import it.triplette.polygenwatch.widget.ClockFace
+import it.triplette.polygenwatch.widget.MinuteTicker
 import it.triplette.polygenwatch.widget.WidgetUpdater
 
 class RefreshWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
+        // Re-arm before the network call, which can take a while or fail.
+        MinuteTicker.sync(applicationContext)
         WeatherRepository.refreshIfStale(applicationContext)
-        ClockFace.entries.filter { it.live }.forEach { WidgetUpdater.update(applicationContext, it) }
+        WidgetUpdater.updateAll(applicationContext)
         if (inputData.getBoolean(KEY_REARM_CALENDAR, false) && WidgetScheduler.hasLiveWidgets(applicationContext)) {
             WidgetScheduler.watchCalendar(applicationContext)
         }

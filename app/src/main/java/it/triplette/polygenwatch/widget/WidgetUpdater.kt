@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.util.SizeF
 import androidx.core.os.BundleCompat
 import it.triplette.polygenwatch.data.Battery
@@ -15,6 +16,7 @@ import it.triplette.polygenwatch.settings.TempUnit
 import it.triplette.polygenwatch.work.WidgetScheduler
 
 object WidgetUpdater {
+    private const val TAG = "WidgetUpdater"
 
     /** Last calendar read, reused by minute ticks so they don't query the provider every minute. */
     @Volatile
@@ -39,8 +41,11 @@ object WidgetUpdater {
         val renderer = FaceRenderer(context)
 
         ids.forEach { id ->
-            val sizes = sizesOf(manager.getAppWidgetOptions(id))
-            manager.updateAppWidget(id, renderer.responsive(face, store.widget(id), app, sizes, data, now))
+            // One widget the host rejects (bitmap budget, a dead binder) shouldn't freeze the rest.
+            runCatching {
+                val sizes = sizesOf(manager.getAppWidgetOptions(id))
+                manager.updateAppWidget(id, renderer.responsive(face, store.widget(id), app, sizes, data, now))
+            }.onFailure { Log.w(TAG, "update failed: ${face.name} #$id", it) }
         }
         if (data != null && !tick) WidgetScheduler.scheduleEventBoundary(context, data)
     }
