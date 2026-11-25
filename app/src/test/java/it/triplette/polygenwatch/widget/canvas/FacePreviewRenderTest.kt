@@ -13,6 +13,7 @@ import it.triplette.polygenwatch.design.Palettes
 import it.triplette.polygenwatch.standby.NightPalette
 import it.triplette.polygenwatch.widget.ClockFace
 import it.triplette.polygenwatch.widget.LiveData
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +70,28 @@ class FacePreviewRenderTest {
                 }
             }
         }
+    }
+
+    /** Analog faces with painted hands as HyperOS 4 gets them. */
+    @Test
+    fun renderPaintedHands() {
+        val out = File("build/face-previews").apply { mkdirs() }
+        val faces = listOf(ClockFace.ANALOG_MINIMAL, ClockFace.CIRCULAR_PROGRESS, ClockFace.ABSTRACT)
+        val tile = (SIZE_DP * SCALE).toInt()
+        val sheet = Bitmap.createBitmap(tile * faces.size, tile, Bitmap.Config.ARGB_8888)
+        faces.forEachIndexed { i, face ->
+            val fc = FaceCanvas(context, SIZE_DP, SIZE_DP, SCALE)
+            val hands = face.painter!!.paint(fc, FaceInput(now, is24 = true, data = null))!!
+            val before = fc.bitmaps[Role.TEXT]!!.copy(Bitmap.Config.ALPHA_8, false)
+            fc.hands(hands, now.hour, now.minute)
+            assertFalse(before.sameAs(fc.bitmaps[Role.TEXT]))
+            val canvas = Canvas(sheet)
+            Role.entries.forEach { role ->
+                val layer = fc.bitmaps[role] ?: return@forEach
+                canvas.drawBitmap(layer, (i * tile).toFloat(), 0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = role.color(Palettes.Dark) })
+            }
+        }
+        File(out, "painted-hands.png").outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** HyperOS gives 2x2 widgets about 120dp; everything has to survive that too. */

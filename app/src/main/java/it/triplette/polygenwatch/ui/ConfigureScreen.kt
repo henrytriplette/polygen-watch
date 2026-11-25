@@ -58,6 +58,7 @@ import it.triplette.polygenwatch.ui.components.dotGrid
 import it.triplette.polygenwatch.ui.components.sansStyle
 import it.triplette.polygenwatch.ui.theme.Pw
 import it.triplette.polygenwatch.widget.ClockFace
+import it.triplette.polygenwatch.widget.HyperOs
 import it.triplette.polygenwatch.widget.LiveData
 
 private val WALLPAPER_STAND_IN = Color(0xFF6E737B)
@@ -133,7 +134,7 @@ fun ConfigureScreen(
                     { onChange(config.copy(accent = it)) },
                 )
             }
-            if (face.hasSeconds) {
+            if (face.hasSeconds && !HyperOs.misplacesAnalogHands) {
                 SettingRow("Seconds", "Sweeping second hand") {
                     Toggle(config.seconds, { onChange(config.copy(seconds = it)) })
                 }

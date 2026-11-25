@@ -169,7 +169,32 @@ class FaceCanvas(
         drawable.draw(canvas(role))
     }
 
+    /** Hour and minute hands in the text role, for hosts whose AnalogClock can't be trusted. */
+    fun hands(hands: Hands, hour: Int, minute: Int) {
+        val hourRes = if (hands.thin) R.drawable.hand_thin_hour else R.drawable.hand_hour
+        val minuteRes = if (hands.thin) R.drawable.hand_thin_minute else R.drawable.hand_minute
+        hand(hourRes, hands, (hour % 12 + minute / 60f) * 30f)
+        hand(minuteRes, hands, minute * 6f)
+    }
+
+    private fun hand(@DrawableRes res: Int, hands: Hands, deg: Float) {
+        val drawable = context.getDrawable(res)?.mutate() ?: return
+        val canvas = canvas(Role.TEXT)
+        canvas.save()
+        canvas.translate(hands.cx, hands.cy)
+        canvas.rotate(deg)
+        // Integer bounds, so draw on the hands' own 300-unit dial and scale that down.
+        canvas.scale(hands.diameter / DIAL, hands.diameter / DIAL)
+        drawable.setBounds(-DIAL / 2, -DIAL / 2, DIAL / 2, DIAL / 2)
+        drawable.setTint(0xFFFFFFFF.toInt())
+        drawable.draw(canvas)
+        canvas.restore()
+    }
+
     companion object {
+        /** Viewport of the hand drawables. */
+        private const val DIAL = 300
+
         /** Point at [r] from (cx, cy), [deg] clockwise from 12 o'clock. */
         fun polar(cx: Float, cy: Float, r: Float, deg: Float): Pair<Float, Float> {
             val rad = Math.toRadians((deg - 90f).toDouble())

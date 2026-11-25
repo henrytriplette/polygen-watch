@@ -132,7 +132,9 @@ setting battery use to **No restrictions** keeps alarms reliable and the widgets
 Autostart, HyperOS can kill the app between minute ticks and refuse to restart it for the next one.
 A 15-minute watchdog redraws the widgets and re-arms the tick if that happens.
 HyperOS 4's launcher also ignores a new bitmap of the same size as the last one, so drawn faces
-are sent as `Icon`s (`widget/RemoteImages.kt`). HyperOS also replaces app fonts inside widgets: keep
+are sent as `Icon`s (`widget/RemoteImages.kt`). It also draws `AnalogClock` hands off-centre and
+without seconds, so there the analog faces paint their hands each minute (`widget/HyperOs.kt`),
+and it ignores the tint on the day bar, which uses a colour filter instead. HyperOS also replaces app fonts inside widgets: keep
 Faces → Digits on *Drawn* for the dot-matrix look on the layout faces.
 
 ## Build

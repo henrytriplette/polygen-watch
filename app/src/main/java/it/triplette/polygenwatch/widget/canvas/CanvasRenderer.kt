@@ -12,6 +12,7 @@ import it.triplette.polygenwatch.design.Palette
 import it.triplette.polygenwatch.design.ThemePair
 import it.triplette.polygenwatch.settings.ThemeMode
 import it.triplette.polygenwatch.settings.WidgetConfig
+import it.triplette.polygenwatch.widget.HyperOs
 import it.triplette.polygenwatch.widget.LiveData
 import it.triplette.polygenwatch.widget.setDrawnImage
 import java.time.Instant
@@ -45,7 +46,11 @@ class CanvasRenderer(private val context: Context) {
             info = config.info,
             secondZone = config.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() },
         )
-        val hands = painter.paint(canvas, input)
+        var hands = painter.paint(canvas, input)
+        if (hands != null && HyperOs.misplacesAnalogHands) {
+            canvas.hands(hands, input.now.hour, input.now.minute)
+            hands = null
+        }
 
         val layers = canvas.bitmaps
         Role.entries.forEach { role ->

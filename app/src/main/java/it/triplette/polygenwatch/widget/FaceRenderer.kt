@@ -280,17 +280,18 @@ class FaceRenderer(private val context: Context) {
 
     private fun footer(rv: RemoteViews, paint: Painter, config: WidgetConfig, data: LiveData?, showAlarm: Boolean, is24: Boolean) {
         paint.text(R.id.day_label) { it.textMute }
-        paint.tint(R.id.progress_empty) { it.textGhost }
-        paint.tint(R.id.progress_done) { it.text }
-        paint.tint(R.id.progress_now, ACCENT)
         paint.text(R.id.battery_value) { it.text }
         paint.text(R.id.battery_label) { it.textMute }
+        data?.strip?.let { strip ->
+            rv.setDrawnImage(R.id.progress_empty, strip.empty)
+            rv.setDrawnImage(R.id.progress_done, strip.done)
+            rv.setDrawnImage(R.id.progress_now, strip.now)
+        }
+        // HyperOS 4's launcher ignores the tint on these, leaving the whole bar one colour.
+        paint.filter(R.id.progress_empty) { it.textGhost }
+        paint.filter(R.id.progress_done) { it.text }
+        paint.filter(R.id.progress_now, ACCENT)
         if (data == null) return
-
-        val strip = data.strip
-        rv.setDrawnImage(R.id.progress_empty, strip.empty)
-        rv.setDrawnImage(R.id.progress_done, strip.done)
-        rv.setDrawnImage(R.id.progress_now, strip.now)
 
         val alarm = data.nextAlarm?.takeIf { showAlarm }
         listOf(R.id.alarm_divider, R.id.alarm_label, R.id.alarm_value).forEach {
@@ -332,6 +333,12 @@ class FaceRenderer(private val context: Context) {
         fun tint(id: Int, pick: (Palette) -> Int) {
             val (day, night) = pair(pick)
             rv.setColorStateList(id, "setImageTintList", ColorStateList.valueOf(day), ColorStateList.valueOf(night))
+        }
+
+        /** Like [tint], as a colour filter; it wins over any tint. */
+        fun filter(id: Int, pick: (Palette) -> Int) {
+            val (day, night) = pair(pick)
+            rv.setColorInt(id, "setColorFilter", day, night)
         }
     }
 
