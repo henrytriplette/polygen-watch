@@ -130,7 +130,9 @@ alarms ring only as a notification instead of the full-screen ring screen; the A
 card that opens App info. Turning on **Autostart**, turning off **Pause app activity if unused** and
 setting battery use to **No restrictions** keeps alarms reliable and the widgets ticking: without
 Autostart, HyperOS can kill the app between minute ticks and refuse to restart it for the next one.
-A 15-minute watchdog redraws the widgets and re-arms the tick if that happens. HyperOS also replaces app fonts inside widgets: keep
+A 15-minute watchdog redraws the widgets and re-arms the tick if that happens.
+HyperOS 4's launcher also ignores a new bitmap of the same size as the last one, so drawn faces
+are sent as `Icon`s (`widget/RemoteImages.kt`). HyperOS also replaces app fonts inside widgets: keep
 Faces → Digits on *Drawn* for the dot-matrix look on the layout faces.
 
 ## Build

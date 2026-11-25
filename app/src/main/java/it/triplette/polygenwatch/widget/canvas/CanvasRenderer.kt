@@ -13,6 +13,7 @@ import it.triplette.polygenwatch.design.ThemePair
 import it.triplette.polygenwatch.settings.ThemeMode
 import it.triplette.polygenwatch.settings.WidgetConfig
 import it.triplette.polygenwatch.widget.LiveData
+import it.triplette.polygenwatch.widget.setDrawnImage
 import java.time.Instant
 import java.time.ZoneId
 
@@ -54,7 +55,7 @@ class CanvasRenderer(private val context: Context) {
                 return@forEach
             }
             rv.setViewVisibility(role.viewId, View.VISIBLE)
-            rv.setImageViewBitmap(role.viewId, bitmap)
+            rv.setDrawnImage(role.viewId, bitmap)
             val (day, night) = pair(config.theme, palettes, role.color)
             rv.setColorStateList(role.viewId, "setImageTintList", ColorStateList.valueOf(day), ColorStateList.valueOf(night))
         }

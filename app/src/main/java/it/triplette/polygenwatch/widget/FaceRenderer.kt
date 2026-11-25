@@ -202,7 +202,7 @@ class FaceRenderer(private val context: Context) {
             listOf(R.id.clock_hours, R.id.clock_minutes).forEach { rv.setViewVisibility(it, View.GONE) }
             listOf(R.id.digits_hours to hours, R.id.digits_minutes to minutes).forEach { (id, text) ->
                 rv.setViewVisibility(id, View.VISIBLE)
-                rv.setImageViewBitmap(id, DigitBitmaps.render(context, text, em))
+                rv.setDrawnImage(id, DigitBitmaps.render(context, text, em))
                 rv.setViewLayoutWidth(id, em * Doto.DIGIT_ADVANCE * text.length, dip)
                 rv.setViewLayoutHeight(id, em * Doto.LINE_HEIGHT, dip)
                 paint.tint(id) { it.text }
@@ -288,9 +288,9 @@ class FaceRenderer(private val context: Context) {
         if (data == null) return
 
         val strip = data.strip
-        rv.setImageViewBitmap(R.id.progress_empty, strip.empty)
-        rv.setImageViewBitmap(R.id.progress_done, strip.done)
-        rv.setImageViewBitmap(R.id.progress_now, strip.now)
+        rv.setDrawnImage(R.id.progress_empty, strip.empty)
+        rv.setDrawnImage(R.id.progress_done, strip.done)
+        rv.setDrawnImage(R.id.progress_now, strip.now)
 
         val alarm = data.nextAlarm?.takeIf { showAlarm }
         listOf(R.id.alarm_divider, R.id.alarm_label, R.id.alarm_value).forEach {
